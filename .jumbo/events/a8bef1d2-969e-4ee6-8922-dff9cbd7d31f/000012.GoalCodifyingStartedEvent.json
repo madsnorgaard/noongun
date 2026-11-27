@@ -1,0 +1,14 @@
+{
+  "type": "GoalCodifyingStartedEvent",
+  "aggregateId": "a8bef1d2-969e-4ee6-8922-dff9cbd7d31f",
+  "version": 12,
+  "timestamp": "2026-11-27T22:03:25.190Z",
+  "payload": {
+    "status": "codifying",
+    "codifyStartedAt": "2026-11-27T22:03:25.190Z",
+    "claimedBy": "d096453d-c88b-41d2-8fcf-4c4dcf9e1667",
+    "claimedAt": "2026-11-27T22:03:25.187Z",
+    "claimExpiresAt": "2026-11-27T22:33:25.187Z"
+  },
+  "seq": 12
+}

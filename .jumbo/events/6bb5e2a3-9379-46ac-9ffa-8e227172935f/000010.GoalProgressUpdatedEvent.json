@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "6bb5e2a3-9379-46ac-9ffa-8e227172935f",
+  "version": 10,
+  "timestamp": "2026-11-27T22:03:26.061Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #28 and deployed on 2026-11-27. The first real reading failed: reactions and comments need pages_read_user_content, and one deleted post paused the whole Page. The fix is GitHub issue #30. This goal stays submitted until #30 is merged and a real reading is stored."
+  },
+  "seq": 10
+}

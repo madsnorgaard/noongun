@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "6ce2534b-64af-43e1-af17-c286ba785ea2",
+  "version": 8,
+  "timestamp": "2026-11-27T22:03:18.973Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #23. A key was stored this way on the home server. GitHub issue #21 closed on 2026-11-27."
+  },
+  "seq": 8
+}

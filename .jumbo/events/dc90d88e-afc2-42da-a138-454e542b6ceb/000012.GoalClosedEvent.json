@@ -1,0 +1,11 @@
+{
+  "type": "GoalClosedEvent",
+  "aggregateId": "dc90d88e-afc2-42da-a138-454e542b6ceb",
+  "version": 12,
+  "timestamp": "2026-11-27T22:03:16.618Z",
+  "payload": {
+    "status": "done",
+    "closedAt": "2026-11-27T22:03:16.618Z"
+  },
+  "seq": 12
+}
