@@ -226,8 +226,13 @@ pages cited above; the spike must check them against the live dashboard.
 8. **Overview:** check the details and click **Go to dashboard**.
 9. In the dashboard, open the **Manage everything on your Page** use case and click
    **Customize**. Under **Permissions and features**, make sure `pages_show_list`,
-   `pages_read_engagement` and `pages_manage_posts` are added. Click **Add** next to any
-   that are missing.
+   `pages_read_engagement`, `pages_manage_posts` and `pages_read_user_content` are
+   added. Click **Add** next to any that are missing. The last one is only for
+   counting the reactions and comments of posts (entry of 2026-11-27, "the first real
+   reads of post numbers"). It can be left out: take it out of `FACEBOOK_SCOPES` as
+   well, and Noon Gun then reads shares only. For reach and clicks, also add
+   `read_insights` here and to `FACEBOOK_SCOPES`. The Channels page of the instance
+   lists the permissions it asks for.
 10. In the left menu, open **Facebook Login for Business > Settings** (or **Facebook
     Login > Settings** if that is what the app shows). In **Valid OAuth Redirect URIs**,
     paste the exact callback URL Noon Gun shows in its setup wizard, for example
@@ -243,7 +248,10 @@ pages cited above; the spike must check them against the live dashboard.
     publish the app. Noon Gun can serve a privacy page
     and data deletion instructions for this.
 13. In Noon Gun, click **Connect Facebook**, log in, choose the Page and grant all
-    requested permissions.
+    requested permissions. A permission is given at a connect and at no other time:
+    after a permission was added to the app or to `FACEBOOK_SCOPES`, every Page that
+    was connected before has to be connected again to get it. The Channels page says
+    so for each such Page, and the Page keeps publishing meanwhile.
 14. Publishing to Live mode: until the open question below is answered by the spike,
     the wizard should not tell users to switch. If the spike shows that posts must be
     made in Live mode to be public, add a step here: **Publish** in the left menu, then
@@ -1016,7 +1024,8 @@ developers.facebook.com/docs/graph-api/reference/v27.0/object/comments
    283 with "pages_read_engagement and/or pages_read_user_content and/or
    pages_manage_ads and/or pages_manage_metadata". A permission error on the read of
    the post itself is a failure of the whole call of the "connect again" kind; the job
-   pauses reading for that Page and changes nothing else.
+   pauses reading for that Page and changes nothing else. **Settled on 2026-11-27 by
+   the real API: they need `pages_read_user_content`.** See the entry of that day.
 6. **Whether `shares` is absent or zero for a post nobody shared: not documented.**
    The reference only says "Number of times the post has been shared". The adapter
    reads an absent `shares` as zero when the field was asked for and the post was
@@ -1093,3 +1102,123 @@ not settle.
    unknown outcome and stores nothing; `delete()` refuses to send one.
 5. **Text from Facebook is cut**: the message at 300 characters, type and trace id at
    64. The refusal of the insights of a Page is logged once a day.
+
+## 2026-11-27 - the first real reads of post numbers (issue #30)
+
+On this day `FacebookAdapter::fetchMetrics()` met the real Graph API for the first
+time, version `v27.0`, with a Page token. What follows was observed with direct,
+read-only calls. It is not from the documentation. The answers are kept as fixtures in
+`tests/Fixtures/facebook/insights/recorded_*.json`, with made-up ids and no token.
+
+### Observed
+
+1. **With `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` and
+   `business_management`:**
+   - `GET /{post-id}?fields=id,created_time` works.
+   - `fields=shares` works. For a post nobody shared the answer is `{"id": "..."}`:
+     the `shares` key is absent. Assumption 6 of the adapter entry is confirmed.
+   - `fields=reactions.summary(total_count).limit(0)` and
+     `fields=comments.filter(stream).summary(true).limit(0)`, the second also without
+     the filter, are refused: HTTP 400, error code 10, "(#10) This endpoint requires
+     the 'pages_read_user_content' permission or the 'Page Public Content Access'
+     feature. Refer to
+     https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages
+     ...".
+   - A request that combines these fields with `shares` fails as a whole with that
+     error. It does not give the fields it could give.
+2. **After `pages_read_user_content` was added** to the use case of the Meta app and to
+   `FACEBOOK_SCOPES`, and the Page was connected again, the same reads answer 200:
+   `{"reactions":{"data":[],"summary":{"total_count":2}},"comments":{"data":[],"summary":{"order":"chronological","total_count":0,"can_comment":true}},"id":"<page>_<post>"}`.
+   The stored scopes of the channel then hold `pages_read_user_content`. A new post
+   without engagement answers the same shape with both totals at 0, with
+   `created_time` and `is_published` when those are asked for, and without a `shares`
+   key.
+3. **`GET /{post-id}/insights?metric=post_clicks,post_total_media_view_unique&period=lifetime`
+   without `read_insights`** answers 200 with `{"data":[],"paging":{...}}`. It is not
+   refused. The documentation said so, and it holds.
+4. **A deleted post** answers, for any fields and also for `id` alone, HTTP 400 with
+   error code 10: "(#10) Object does not exist, cannot be loaded due to missing
+   permission or reviewable feature, or does not support this operation. This endpoint
+   requires the 'pages_read_engagement' permission or the 'Page Public Content Access'
+   feature. Refer to ...". The post had been deleted by hand on the Page. It is also
+   absent from `/{page-id}/published_posts`. Other posts of the same Page read with
+   the same token at the same time.
+
+   This is not one of the three answers the adapter took for "gone" (error 100 with
+   subcode 33, error 803, HTTP 404), which were from memory and are still not
+   observed. It carries the code of a permission error.
+
+   **The wording overlaps.** This message also says "requires the
+   'pages_read_engagement' permission", in the same words as the refusal in point 1
+   says it of `pages_read_user_content`. The only difference in the text is how it
+   starts: "Object does not exist". A token that really lacked
+   `pages_read_engagement` may well get the same message for every post; that was not
+   observed.
+
+### What went wrong in production before this
+
+For a channel whose only published post was the deleted one, Noon Gun took the answer
+of point 4 for a missing permission on the whole Page: it logged "Reading the metrics
+of a channel failed" with `requires_reconnect: true` and "Facebook no longer accepts
+this connection, or a permission is missing", paused reading for the channel for six
+hours and stored nothing. The channel stayed active, which was right. And for every
+Page connected with the default permissions, point 1 means that no post got any
+number: the read asked for reactions, comments and shares together and was refused as
+a whole.
+
+### Decisions
+
+1. **Reactions and comments depend on a permission, as reach and clicks do.** Its name
+   is the setting `engagement_scope` (`pages_read_user_content`), next to
+   `insights_scope`. The fields are split in the settings: `metrics.post_fields`
+   (`shares`) is asked of every post, `metrics.engagement_fields` only for a channel
+   whose stored scopes hold the permission. `FacebookAdapter::metricsFor()` gives
+   shares alone for a channel without it, and `missingPermissions()` names what is
+   missing, so the pages can.
+2. **`pages_read_user_content` is in the default of `FACEBOOK_SCOPES`.** Without it a
+   self-hoster who leaves insights on gets shares and nothing else. It can be taken
+   out. It is optional for a Page in the same way as `read_insights`: a Page that was
+   not granted it connects, the token check does not mark a Page that lacks it, and it
+   is never a reason for "connect again" on the side of publishing. The permission
+   lets an app read what people wrote on the Page. Noon Gun asks for the two totals
+   with `limit(0)` and stores counts only.
+3. **A refusal that names a permission says so.** `GraphClient` reads the name out of
+   "requires the '<name>' permission" (lower case letters, digits and underscores
+   only) and puts it in the context of the failure as `missing_permission`. For a read
+   of numbers the adapter turns that into a failure that names the permission, says to
+   add it and connect the Page again, and does not ask for a reconnect.
+   `FetchMetricsJob` pauses reading with the kind `permission` and the name, which the
+   pages show. The channel is never marked.
+4. **"Object does not exist" with error 10 is a post that is gone**
+   (`GraphOutcome::NotLoadable`), for that post only and also when it is the only post
+   of the call. It is counted like the other "gone" answers, and after
+   `NOONGUN_INSIGHTS_GONE_AFTER` such answers in a row the post is not asked about any
+   more. Because of the overlap above there is one exception: when the stored scopes
+   of the channel do not hold the permission the message names, the answer is taken
+   as a missing permission (decision 3). `pages_read_engagement` is a permission a
+   Page cannot be connected or kept without, and the token check replaces the stored
+   scopes once a day, so for a healthy channel the answer is about the post.
+5. **An empty insights answer is "no number given".** It is not zero, it does not
+   replace a number the post has, and `metricsFor()` does not list reach and clicks
+   without `read_insights`, so the insights of such a Page are not asked for at all.
+   This was already so; point 3 is now a recorded fixture and a test.
+
+### Still not known
+
+- What the insights read answers **with** `read_insights`: the shape of an entry is
+  from the documentation, and the two metric names have not been seen to work.
+- What a token without `pages_read_engagement` gets for a post that exists.
+- Whether error 100 with subcode 33, error 803 or HTTP 404 is ever what a deleted post
+  answers. They are kept as "gone".
+- What the read of a post answers when the Page has "Page Public Content Access" and
+  not the permission.
+- Whether the consent dialog shows an error when `FACEBOOK_SCOPES` holds a permission
+  the Meta app does not have. An instance that takes the new default without adding
+  `pages_read_user_content` to its app would meet that at the next connect. The README
+  and the checklist above say to add it to the app first.
+- The `type` and `fbtrace_id` of the two recorded errors, and what follows the
+  address at the end of their messages, were not kept. The fixtures hold the message
+  up to the address, the code and nothing invented.
+- The points of "What a first real call must confirm" in the fixtures README that
+  are not struck there: the rate limit, the usage header, the batch envelope as a
+  call, a Page with fewer than 100 likes.
