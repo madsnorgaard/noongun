@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "44de4b4d-2844-47b1-be7a-835bb8769f60",
+  "version": 6,
+  "timestamp": "2026-11-27T22:21:18.505Z",
+  "payload": {
+    "taskDescription": "Built on fix/30-insights-permissions: six commits, 3593 tests, Pint and Larastan clean, frontend builds. Not verified: the pages in a browser, a real reading stored after the fix, what insights answers with read_insights."
+  },
+  "seq": 6
+}

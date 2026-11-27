@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "e348dfe8-fbb2-4ea1-8411-39d146371d47",
+  "version": 1,
+  "timestamp": "2026-11-27T22:21:17.052Z",
+  "payload": {
+    "title": "A post has a comparable score only when reactions, comments and shares were all read",
+    "context": "Issue #30: a channel without the permission has shares only, and old posts read without it are never read again.",
+    "rationale": "Shares alone is a different measure and would distort rank and averages. The rule is per reading, not per channel, so old readings do not pull a channel down after the permission is added.",
+    "alternatives": [],
+    "consequences": "Such posts are shown and not ranked, do not count towards the minimum of measured posts, and drafting falls back to the newest posts for that channel."
+  },
+  "seq": 1
+}

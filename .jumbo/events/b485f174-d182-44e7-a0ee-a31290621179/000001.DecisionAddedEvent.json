@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "b485f174-d182-44e7-a0ee-a31290621179",
+  "version": 1,
+  "timestamp": "2026-11-27T22:21:17.639Z",
+  "payload": {
+    "title": "Graph error 10 Object does not exist means the post is gone",
+    "context": "Issue #30: this is the real answer for a post deleted on the Page, and its wording also names pages_read_engagement.",
+    "rationale": "It counts as gone for that post with the existing counter, also when it is the only post read. It is treated as a missing permission only when the stored scopes lack the permission the message names.",
+    "alternatives": [],
+    "consequences": "One deleted post no longer pauses a Page. A wrong gone is undone by the next reading or a reconnect. Publish and delete still read this answer as connect again."
+  },
+  "seq": 1
+}
