@@ -56,13 +56,33 @@ export type MeasuringState =
 
 /**
  * Why reading is paused for a channel: the platform asked for a wait, it
- * did not accept the token for reading, a reading did not get through, or
- * only the fact of a pause is known.
+ * did not accept the token for reading, it refused the read for a
+ * permission it named, a reading did not get through, or only the fact of
+ * a pause is known.
  */
 export type Pause = {
-    kind: 'rate_limit' | 'token' | 'other' | 'unknown';
+    kind: 'rate_limit' | 'token' | 'permission' | 'other' | 'unknown';
     /** When reading starts again, when that is known. */
     until: string | null;
+    /** The permission the platform named as missing, for that kind. */
+    permission?: string | null;
+};
+
+/**
+ * A permission a channel was connected without, and the numbers that need
+ * it. Publishing never depends on it.
+ */
+export type MissingPermission = {
+    /** The name the platform gives it. */
+    name: string;
+    metrics: MetricName[];
+    /**
+     * True when this instance asks for it at a connect, so connecting
+     * again is the next step. False when it has to be configured first.
+     */
+    requested: boolean;
+    /** The environment variable that lists the permissions asked for. */
+    setting: string | null;
 };
 
 export type MetricReadingRow = MetricNumbers & {
@@ -82,7 +102,10 @@ export type VariantInsights = {
     channel_status: ChannelStatus;
     state: MeasuringState;
     numbers: Record<MetricName, MetricCell> | null;
-    /** Reactions, comments and shares by their weights. Clicks do not count. */
+    /**
+     * Reactions, comments and shares by their weights. Clicks do not
+     * count. Null unless all three were given.
+     */
     score: number | null;
     checked_at: string | null;
     next_reading_at: string | null;
@@ -94,9 +117,15 @@ export type VariantInsights = {
     stale: boolean;
     /** Young enough to be read, and the platform says the post is gone. */
     gone: boolean;
+    /**
+     * The platform could not show the post at the last reading, not yet
+     * often enough for Noon Gun to stop asking.
+     */
+    not_shown: boolean;
     /** Set when a reading is expected and reading is paused. */
     pause: Pause | null;
     needs_permission: MetricName[];
+    missing_permissions: MissingPermission[];
     /** Only on the post page. */
     history: MetricReadingRow[] | null;
 };
@@ -169,6 +198,12 @@ export type ChannelSummary = Summary & {
     gives_numbers: boolean;
     metrics: MetricName[];
     needs_permission: MetricName[];
+    missing_permissions: MissingPermission[];
+    /**
+     * False when the channel cannot read every number the score counts:
+     * its posts have no score and are not ranked.
+     */
+    compared: boolean;
     pause: Pause | null;
 };
 

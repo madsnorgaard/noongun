@@ -10,10 +10,12 @@ import {
     counted,
     formatNumber,
     hiddenNote,
+    mergedPermissions,
     metricLabels,
     metricsShown,
     pauseNote,
     permissionNote,
+    permissionSteps,
     reachNotAdded,
     scoreFormula,
     sentenceList,
@@ -183,7 +185,7 @@ function channelNotes(channel: ChannelSummary): string[] {
         return ['Disconnected. Its numbers are no longer updated.'];
     }
 
-    return channel.pause
+    const notes = channel.pause
         ? [
               pauseNote(
                   channel.pause,
@@ -194,29 +196,80 @@ function channelNotes(channel: ChannelSummary): string[] {
               ),
           ]
         : [];
+
+    if (channel.status === 'active' && !channel.compared) {
+        notes.push(notCompared(channel));
+    }
+
+    return notes;
 }
 
-// Said once under the table: which channels could give more numbers with
-// one more permission.
-const permission = computed(() => {
-    const wanting = props.channels.filter(
-        (channel) => channel.needs_permission.length > 0,
-    );
+/**
+ * Why the posts of a channel have no score and are not ranked: it cannot
+ * read every number the score counts.
+ */
+function notCompared(channel: ChannelSummary): string {
+    const read = channel.metrics
+        .filter((metric) =>
+            ['reactions', 'comments', 'shares'].includes(metric),
+        )
+        .map((metric) => metricLabels[metric].toLowerCase());
 
-    if (wanting.length === 0) {
+    return `Its posts get no score and are not ranked: a score takes reactions, comments and shares, and Noon Gun may read only ${
+        read.length ? sentenceList(read) : 'none of them'
+    } here.`;
+}
+
+// The connected channels whose posts cannot be scored, for the note where
+// the top posts would be.
+const notComparedChannels = computed(() =>
+    props.channels.filter(
+        (channel) =>
+            channel.gives_numbers &&
+            channel.status === 'active' &&
+            !channel.compared &&
+            (props.channel === null || props.channel === channel.id),
+    ),
+);
+
+// The connected channels that lack a permission for some of their numbers.
+const wanting = computed(() =>
+    props.channels.filter((channel) => channel.missing_permissions.length > 0),
+);
+
+// Said once under the table: which numbers are missing for which channels,
+// and the name of the permission each needs.
+const permission = computed(() => {
+    if (wanting.value.length === 0) {
         return null;
     }
 
-    const metrics = [
-        ...new Set(wanting.flatMap((channel) => channel.needs_permission)),
-    ] as MetricName[];
     const platforms = [
-        ...new Set(wanting.map((channel) => channel.platform_label)),
+        ...new Set(wanting.value.map((channel) => channel.platform_label)),
     ];
-    const note = permissionNote(metrics, sentenceList(platforms)) ?? '';
+    const names = wanting.value.map((channel) => channel.name);
+    const permissions = mergedPermissions(
+        wanting.value.map((channel) => channel.missing_permissions),
+    );
 
-    return `${note.slice(0, -1)} for ${sentenceList(wanting.map((channel) => channel.name))}. It is optional: everything else works without it.`;
+    return `${permissionNote(permissions, sentenceList(platforms))} ${sentenceList(names)} ${
+        names.length === 1 ? 'was' : 'were'
+    } connected without ${
+        permissions.length === 1 ? 'it' : 'them'
+    }. Publishing is not affected.`;
 });
+
+// What an owner does about it, one sentence for each channel.
+const permissionToDo = computed(() =>
+    wanting.value.map((channel) => ({
+        id: channel.id,
+        text: permissionSteps(
+            channel.missing_permissions,
+            channel.platform_label,
+            channel.name,
+        ),
+    })),
+);
 </script>
 
 <template>
@@ -525,7 +578,7 @@ const permission = computed(() => {
                 </h2>
                 <p class="mt-1 max-w-[72ch] text-muted-foreground">
                     <template v-if="top.length === 0">
-                        No post of this period is both measured and older than
+                        No post of this period has a score and is older than
                         {{ reading.min_age }} yet.
                     </template>
                     <template v-else-if="ranked">
@@ -543,6 +596,21 @@ const permission = computed(() => {
                         They are listed by score.
                     </template>
                     {{ youngLeftOut }}
+                </p>
+                <p
+                    v-if="notComparedChannels.length"
+                    class="mt-1 max-w-[72ch] text-muted-foreground"
+                    data-test="top-not-compared"
+                >
+                    Posts on
+                    {{
+                        sentenceList(notComparedChannels.map((row) => row.name))
+                    }}
+                    are not ranked: Noon Gun may not read their reactions and
+                    comments, and shares alone do not say which post did best.
+                    <TextLink v-if="reading.can_set_up" href="#more-numbers">
+                        What to do
+                    </TextLink>
                 </p>
             </div>
 
@@ -790,10 +858,10 @@ const permission = computed(() => {
             >
                 {{ permission }}
                 <TextLink v-if="reading.can_set_up" href="#more-numbers">
-                    How to add it
+                    What to do
                 </TextLink>
                 <template v-else>
-                    An owner of this workspace can add it.
+                    An owner of this workspace can change that.
                 </template>
             </p>
             <p
@@ -827,25 +895,31 @@ const permission = computed(() => {
                     the time of day, the channel and chance play their part.
                 </li>
                 <li id="more-numbers" class="scroll-mt-24">
-                    Some numbers need one more permission, and it is optional.
+                    Some numbers need a permission of their own. A channel
+                    connects and publishes without it, and the numbers that need
+                    it stay a dash. A post gets a score, and is ranked, only
+                    when its reactions, comments and shares are all read.
+                    <template v-if="permission">{{ permission }}</template>
                     <template v-if="reading.can_set_up">
-                        A Facebook Page connects and publishes without
-                        <span class="font-mono text-sm">read_insights</span>;
-                        clicks and reach then stay a dash. To get them, add the
-                        permission to the Meta app and to
-                        <span class="font-mono text-sm">FACEBOOK_SCOPES</span>,
-                        restart, and connect the Page again on
-                        <TextLink :href="channelsPage()">Channels</TextLink>.
-                        The Page keeps publishing while you do this. Noon Gun
-                        also checks once a day what each channel may read, so a
-                        permission that was given or taken away on Facebook
-                        shows here without connecting again. The README has each
-                        step under "Getting reach and clicks".
+                        <span
+                            v-for="step in permissionToDo"
+                            :key="step.id"
+                            data-test="permission-steps"
+                        >
+                            {{ step.text }}
+                        </span>
+                        A permission is given when a channel is connected, so a
+                        channel that was connected before has to be connected
+                        again on
+                        <TextLink :href="channelsPage()">Channels</TextLink>. It
+                        keeps publishing while you do this. Noon Gun also checks
+                        once a day what each channel may read, so a permission
+                        that was taken away on the platform shows here. The
+                        README has each step under "Insights".
                     </template>
-                    <template v-else>
-                        Without it a channel still publishes, and clicks and
-                        reach stay a dash. An owner of this workspace can add
-                        it.
+                    <template v-else-if="permission">
+                        An owner of this workspace can add what is missing and
+                        connect the channel again.
                     </template>
                 </li>
             </ul>
