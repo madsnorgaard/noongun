@@ -716,21 +716,35 @@ To be filled in from the summary the script prints.
 - What was changed afterwards (fixtures, `FACEBOOK_MAX_MEDIA_ITEMS`,
   `FACEBOOK_ALT_TEXT_LENGTH`, the codes in `FacebookAdapter::PHOTO_PROBLEM_CODES`):
 
-## 2026-11-27 - a post made in Development mode is not public
+## 2026-11-27 - Development mode and public visibility: one void check, one valid check
 
-Checked on the first real post, published by Noon Gun on 2026-11-26 while the Meta
-app was in Development mode, from a browser with a new profile and no Facebook
-session:
+Two checks were made on this day, from a browser with a new profile and no Facebook
+session. The first proved nothing. The second is valid.
 
-- The permalink of the post answers "This content isn't available right now".
-- The Page itself opens signed out and shows posts, so the Page is public. Its newest
-  visible post is one made by hand the day before. The Noon Gun post, which is newer,
-  is not listed.
+**The first check is void.** It looked at the first real post, published by Noon Gun
+on 2026-11-26 while the Meta app was in Development mode. Its permalink answered "This
+content isn't available right now", the Page listed an older post made by hand and not
+this one, and this entry concluded from that that the post was not public. That
+conclusion had no ground: the post had been deleted by hand on the Page before the
+check was made. A deleted post answers the same way signed in or out, whatever mode the
+app was in. Nothing about Development mode follows from it.
 
-This matches the app modes page quoted on 2026-11-23: data made in Development mode is
-seen only by people with a role on the app, and becomes visible to everyone once the
-app is switched to Live mode. Open question 2 of the first review and difference 3 are
-answered for Development mode: Phase 1 needs the app in Live mode.
+**The second check is valid.** A post published by Noon Gun on 2026-11-27 at 21:59 UTC,
+with the Meta app in Development mode, was checked while it existed:
+
+- Through the Graph API the post is there: `/{page-id}/published_posts` lists it, and it
+  reads with `is_published: true`.
+- Signed out, its permalink redirects to the address of the post on the Page and
+  answers "This content isn't available right now".
+- As a control, the permalink of a post made by hand on the same Page two days earlier
+  opens signed out. So the Page is public, and a signed-out visitor can open a post of
+  it.
+
+Conclusion: a post made by an app in Development mode is not public. This matches the
+app modes page quoted on 2026-11-23, which still stands as the documentation: data made
+in Development mode is seen only by people with a role on the app, and becomes visible
+to everyone once the app is switched to Live mode. Open question 2 of the first review
+and difference 3 are answered for Development mode: Phase 1 needs the app in Live mode.
 
 Still open: whether an app with the "Manage everything on your Page" use case in Live
 mode keeps `pages_manage_posts` for its own administrator without App Review, and what
@@ -738,8 +752,9 @@ the dashboard asks for before it allows **Publish**. To be filled in when the ow
 switches the app:
 
 - What the dashboard required before Live mode:
-- Did the post of 2026-11-26 become visible signed out afterwards:
+- Did the post of 2026-11-27 become visible signed out afterwards:
 - Did publishing still work for the administrator's Pages without App Review:
+
 ## 2026-11-26 - reading the numbers of a post (M6)
 
 What was read in Meta's documentation on 2026-11-26 before the metrics contract was
