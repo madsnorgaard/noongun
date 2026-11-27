@@ -716,6 +716,21 @@ To be filled in from the summary the script prints.
 - What was changed afterwards (fixtures, `FACEBOOK_MAX_MEDIA_ITEMS`,
   `FACEBOOK_ALT_TEXT_LENGTH`, the codes in `FacebookAdapter::PHOTO_PROBLEM_CODES`):
 
+**Observed in production on 2026-11-27, not from the spike script.** One post with one
+photo went out through Noon Gun:
+
+- The file: one JPEG, 3888 x 2592 pixels, 1.76 MB.
+- `POST /{page-id}/photos` with `published=false` accepted it and answered with a
+  numeric photo id.
+- `POST /{page-id}/feed` with a message and `attached_media[0]` naming that photo was
+  accepted. The post id has the form `{page-id}_{post-id}`.
+- The post reads back with the summaries of reactions and comments, like a post
+  without a photo.
+
+So one photo through `attached_media` works. Everything else in this section is still
+open: several photos, the limits on their number and on the description, what an
+expired upload answers, and the lines above.
+
 ## 2026-11-27 - Development mode and public visibility: one void check, one valid check
 
 Two checks were made on this day, from a browser with a new profile and no Facebook
