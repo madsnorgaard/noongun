@@ -65,7 +65,7 @@ function measuredText(Workspace $workspace, Channel $channel, string $body, int|
     ]);
 
     if ($reactions !== null) {
-        snapshotFor(variantsOf($post)[0], ['reactions' => $reactions]);
+        snapshotFor(variantsOf($post)[0], ['reactions' => $reactions, 'comments' => 0, 'shares' => 0]);
     }
 
     return $post;
@@ -417,7 +417,7 @@ describe('the same state', function () {
         $reactions = measuredText($this->workspace, $this->page, 'Many reactions.', 1, 30, $this->craft);
         $shares = approvedText($this->workspace, $this->page, 'A few shares.', '2026-11-02 08:00:00', PostState::Published, $this->people);
         DB::table('post_variants')->where('post_id', $shares->id)->update(['published_at' => '2026-11-02 08:00:00', 'external_id' => 'ext_shares']);
-        snapshotFor(variantsOf($shares)[0], ['shares' => 12]);
+        snapshotFor(variantsOf($shares)[0], ['reactions' => 0, 'comments' => 0, 'shares' => 12]);
         measuredText($this->workspace, $this->page, 'Little of anything.', 3, 1);
 
         config(['noongun.drafting.examples.per_channel' => 2]);
@@ -524,7 +524,7 @@ describe('another channel of the same platform', function () {
         DB::table('post_variants')->where('post_id', $both->id)->update(['published_at' => '2026-11-08 08:00:00', 'external_id' => DB::raw("'ext_both_' || id")]);
 
         foreach (variantsOf($both) as $variant) {
-            snapshotFor($variant, ['reactions' => $variant->channel_id === $this->page->id ? 40 : 1]);
+            snapshotFor($variant, ['reactions' => $variant->channel_id === $this->page->id ? 40 : 1, 'comments' => 0, 'shares' => 0]);
         }
 
         measuredText($this->workspace, $this->page, 'Page, did not.', 2, 2);
@@ -965,10 +965,10 @@ describe('the score that ranks', function () {
     it('never counts clicks or reach: a post is not ahead because the permission for them came later', function () {
         // Read before the Page had read_insights, and frozen since.
         $before = textWithNumbers($this->workspace, $this->page, 'Before the permission.', 1, ['reactions' => 40, 'comments' => 3, 'shares' => 2]);
-        textWithNumbers($this->workspace, $this->page, 'Before, a quiet one.', 2, ['reactions' => 4]);
+        textWithNumbers($this->workspace, $this->page, 'Before, a quiet one.', 2, ['reactions' => 4, 'comments' => 0, 'shares' => 0]);
         // Read with it: far more clicks and reach than anything before, and fewer reactions.
-        textWithNumbers($this->workspace, $this->page, 'After the permission.', 3, ['reactions' => 5, 'clicks' => 9000, 'reach' => 50000]);
-        textWithNumbers($this->workspace, $this->page, 'After, another.', 4, ['reactions' => 6, 'clicks' => 7000, 'reach' => 40000]);
+        textWithNumbers($this->workspace, $this->page, 'After the permission.', 3, ['reactions' => 5, 'comments' => 0, 'shares' => 0, 'clicks' => 9000, 'reach' => 50000]);
+        textWithNumbers($this->workspace, $this->page, 'After, another.', 4, ['reactions' => 6, 'comments' => 0, 'shares' => 0, 'clicks' => 7000, 'reach' => 40000]);
 
         $selection = examplesFor($this->workspace, [$this->page]);
 
@@ -976,10 +976,34 @@ describe('the score that ranks', function () {
             ->and($selection->examples[0]->body)->toBe('Before the permission.');
     });
 
+    it('ranks nothing on a channel that reads shares alone, and takes its examples by recency', function () {
+        // A Page connected without the permission for reactions and comments.
+        foreach ([1 => 0, 2 => 0, 3 => 1, 4 => 0, 5 => 12, 6 => 2] as $day => $shares) {
+            textWithNumbers($this->workspace, $this->page, "Shared {$shares} times, day {$day}.", $day, ['shares' => $shares]);
+        }
+
+        $selection = examplesFor($this->workspace, [$this->page]);
+
+        expect($selection->performancePostIds)->toBe([])
+            ->and($selection->examples)->not->toBe([]);
+    });
+
+    it('does not let texts with shares alone pull the average under the texts with every number', function () {
+        foreach ([1, 2, 3, 4, 5] as $day) {
+            textWithNumbers($this->workspace, $this->page, "Before the permission, day {$day}.", $day, ['shares' => 0]);
+        }
+
+        // With them counted as 0 these two would both be "above average".
+        textWithNumbers($this->workspace, $this->page, 'After, 3.', 6, ['reactions' => 3, 'comments' => 0, 'shares' => 0]);
+        textWithNumbers($this->workspace, $this->page, 'After, 3 again.', 7, ['reactions' => 3, 'comments' => 0, 'shares' => 0]);
+
+        expect(examplesFor($this->workspace, [$this->page])->performancePostIds)->toBe([]);
+    });
+
     it('does not rank a text of which only clicks or reach are known', function () {
         $clicks = textWithNumbers($this->workspace, $this->page, 'Only clicks.', 1, ['clicks' => 9000, 'reach' => 50000]);
-        textWithNumbers($this->workspace, $this->page, 'Reactions, 1.', 2, ['reactions' => 1]);
-        textWithNumbers($this->workspace, $this->page, 'Reactions, 1 again.', 3, ['reactions' => 1]);
+        textWithNumbers($this->workspace, $this->page, 'Reactions, 1.', 2, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
+        textWithNumbers($this->workspace, $this->page, 'Reactions, 1 again.', 3, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
 
         // Read as 0 it would pull the average under the other two.
         expect(examplesFor($this->workspace, [$this->page])->performancePostIds)->toBe([])
@@ -992,12 +1016,15 @@ describe('the score that ranks', function () {
         expect(EngagementScore::comparable($numbers))->toBe(11.0)
             ->and(EngagementScore::of($numbers))->toBe(61.0)
             ->and(EngagementScore::comparable(new MetricReading(clicks: 50, reach: 999)))->toBeNull()
-            ->and(EngagementScore::comparable(new MetricReading(shares: 0)))->toBe(0.0)
+            // Shares alone are not a score: a channel that may read nothing else is not ranked.
+            ->and(EngagementScore::comparable(new MetricReading(shares: 4)))->toBeNull()
+            ->and(EngagementScore::comparable(new MetricReading(reactions: 9, comments: 1)))->toBeNull()
+            ->and(EngagementScore::comparable(new MetricReading(reactions: 0, comments: 0, shares: 0)))->toBe(0.0)
             ->and(EngagementScore::comparableBindings())->toBe([1.0, 2.0, 3.0])
             ->and(EngagementScore::COMPARABLE_SQL)->not->toContain('clicks')->not->toContain('reach');
 
         textWithNumbers($this->workspace, $this->page, 'The one.', 1, ['reactions' => 2, 'comments' => 3, 'shares' => 1, 'clicks' => 50, 'reach' => 999]);
-        textWithNumbers($this->workspace, $this->page, 'The other.', 2, ['reactions' => 1]);
+        textWithNumbers($this->workspace, $this->page, 'The other.', 2, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
 
         $best = inWorkspace($this->workspace, fn () => app(ApprovedTexts::class)->best($this->page->id, 90, 5, 1));
 

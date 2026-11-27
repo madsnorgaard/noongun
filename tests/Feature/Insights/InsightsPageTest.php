@@ -97,7 +97,7 @@ describe('the totals of the period', function () {
         $second = channelIn($this->workspace, ['display_name' => 'Lion Battery']);
 
         $withAll = ($this->measured)(['reactions' => 10, 'comments' => 2, 'shares' => 1, 'clicks' => 40, 'reach' => 900]);
-        snapshotFor(alsoPublishedOn($this->workspace, $withAll, $second), ['reactions' => 5, 'reach' => 400]);
+        snapshotFor(alsoPublishedOn($this->workspace, $withAll, $second), ['reactions' => 5, 'comments' => 0, 'shares' => 0, 'reach' => 400]);
         ($this->measured)(['reactions' => 21, 'comments' => 0, 'shares' => 0]);
         publishedVariant($this->workspace, $this->page, now()->subMinutes(5));
 
@@ -110,7 +110,7 @@ describe('the totals of the period', function () {
                 'measured' => 3,
                 'numbers' => ['reactions' => 36, 'comments' => 2, 'shares' => 1, 'clicks' => 40, 'reach' => null],
                 // The clicks are those of one of the three measured.
-                'with' => ['reactions' => 3, 'comments' => 2, 'shares' => 2, 'clicks' => 1, 'reach' => 2],
+                'with' => ['reactions' => 3, 'comments' => 3, 'shares' => 3, 'clicks' => 1, 'reach' => 2],
                 // 36 + 2 x 2 + 1 x 3: the clicks are not in it.
                 'score' => 43,
             ]);
@@ -154,9 +154,9 @@ describe('the pillars', function () {
         $narrow = pillarIn($this->workspace, ['name' => 'On the big Page']);
         $small = channelIn($this->workspace, ['display_name' => 'Small Page']);
 
-        $both = ($this->measured)(['reactions' => 100], 3, $wide);
-        snapshotFor(alsoPublishedOn($this->workspace, $both, $small), ['reactions' => 10]);
-        ($this->measured)(['reactions' => 90], 3, $narrow);
+        $both = ($this->measured)(['reactions' => 100, 'comments' => 0, 'shares' => 0], 3, $wide);
+        snapshotFor(alsoPublishedOn($this->workspace, $both, $small), ['reactions' => 10, 'comments' => 0, 'shares' => 0]);
+        ($this->measured)(['reactions' => 90, 'comments' => 0, 'shares' => 0], 3, $narrow);
 
         $rows = fn (array $query) => array_map(
             fn (array $pillar) => [$pillar['name'], $pillar['channel_posts'], $pillar['average_score']],
@@ -172,7 +172,7 @@ describe('the pillars', function () {
     });
 
     it('ignores a channel in the address that is not one of this workspace', function (mixed $channel) {
-        ($this->measured)(['reactions' => 3]);
+        ($this->measured)(['reactions' => 3, 'comments' => 0, 'shares' => 0]);
 
         $props = ($this->insights)(['channel' => $channel]);
 
@@ -182,8 +182,8 @@ describe('the pillars', function () {
     it('leaves posts that are too young out of the comparison and still counts them as published', function () {
         $pillar = pillarIn($this->workspace, ['name' => 'Harbour']);
 
-        ($this->measured)(['reactions' => 20], 3, $pillar);
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), $pillar), ['reactions' => 0]);
+        ($this->measured)(['reactions' => 20, 'comments' => 0, 'shares' => 0], 3, $pillar);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), $pillar), ['reactions' => 0, 'comments' => 0, 'shares' => 0]);
 
         expect(($this->insights)()['pillars'][0])->toMatchArray(['posts' => 2, 'measured' => 1, 'average_score' => 20]);
 
@@ -202,12 +202,12 @@ describe('the pillars', function () {
         pillarIn($this->workspace, ['name' => 'Unused']);
 
         foreach (range(3, 5) as $day) {
-            ($this->measured)(['reactions' => 10], $day, $steady);
-            ($this->measured)(['reactions' => 20], $day, $strong);
-            ($this->measured)(['reactions' => 500], $day);
+            ($this->measured)(['reactions' => 10, 'comments' => 0, 'shares' => 0], $day, $steady);
+            ($this->measured)(['reactions' => 20, 'comments' => 0, 'shares' => 0], $day, $strong);
+            ($this->measured)(['reactions' => 500, 'comments' => 0, 'shares' => 0], $day);
         }
 
-        ($this->measured)(['reactions' => 900], 3, $lucky);
+        ($this->measured)(['reactions' => 900, 'comments' => 0, 'shares' => 0], 3, $lucky);
         publishedVariant($this->workspace, $this->page, now()->subDays(3), $quiet);
 
         expect(array_map(fn (array $pillar) => [$pillar['name'], $pillar['enough'], $pillar['average_score']], ($this->insights)()['pillars']))->toEqual([
@@ -227,14 +227,14 @@ describe('the top posts', function () {
         $pillar = pillarIn($this->workspace, ['name' => 'Harbour']);
         $second = channelIn($this->workspace, ['display_name' => 'Signal Hill']);
 
-        $best = ($this->measured)(['reactions' => 6, 'reach' => 200], 4, $pillar, null, "The gun fired at noon.\n\nAs it has since 1806.");
-        snapshotFor(alsoPublishedOn($this->workspace, $best, $second, now()->subDays(3)), ['reactions' => 6, 'reach' => 150]);
-        ($this->measured)(['reactions' => 10], 5, null, null, 'Tied, older');
-        ($this->measured)(['comments' => 5], 3, null, null, 'Tied, newer');
-        ($this->measured)(['reactions' => 1, 'clicks' => 4000, 'reach' => 700], 3, null, null, 'Many clicks');
+        $best = ($this->measured)(['reactions' => 6, 'comments' => 0, 'shares' => 0, 'reach' => 200], 4, $pillar, null, "The gun fired at noon.\n\nAs it has since 1806.");
+        snapshotFor(alsoPublishedOn($this->workspace, $best, $second, now()->subDays(3)), ['reactions' => 6, 'comments' => 0, 'shares' => 0, 'reach' => 150]);
+        ($this->measured)(['reactions' => 10, 'comments' => 0, 'shares' => 0], 5, null, null, 'Tied, older');
+        ($this->measured)(['reactions' => 0, 'comments' => 5, 'shares' => 0], 3, null, null, 'Tied, newer');
+        ($this->measured)(['reactions' => 1, 'comments' => 0, 'shares' => 0, 'clicks' => 4000, 'reach' => 700], 3, null, null, 'Many clicks');
         ($this->measured)(['clicks' => 50, 'reach' => 9000], 3, null, null, 'Clicks and reach only');
-        ($this->measured)(['reactions' => 999], 40, null, null, 'Before the period');
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(5), body: 'Too young'), ['reactions' => 800]);
+        ($this->measured)(['reactions' => 999, 'comments' => 0, 'shares' => 0], 40, null, null, 'Before the period');
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(5), body: 'Too young'), ['reactions' => 800, 'comments' => 0, 'shares' => 0]);
         publishedVariant($this->workspace, $this->page, now()->subDays(3), body: 'Not measured');
 
         $props = ($this->insights)();
@@ -273,7 +273,7 @@ describe('the top posts', function () {
 
     it('makes no claim about a best post while fewer posts compete than the configured minimum', function () {
         foreach (range(1, 4) as $index) {
-            ($this->measured)(['reactions' => $index], 3);
+            ($this->measured)(['reactions' => $index, 'comments' => 0, 'shares' => 0], 3);
         }
 
         $props = ($this->insights)();
@@ -281,14 +281,14 @@ describe('the top posts', function () {
         expect($props['ranked'])->toBeFalse()->and($props['top'])->toHaveCount(4)
             ->and($props['reading'])->toMatchArray(['min_measured' => 5, 'min_age' => '2 days']);
 
-        ($this->measured)(['reactions' => 9], 3);
+        ($this->measured)(['reactions' => 9, 'comments' => 0, 'shares' => 0], 3);
 
         expect(($this->insights)()['ranked'])->toBeTrue();
     });
 
     it('shows at most ten', function () {
         foreach (range(1, 12) as $index) {
-            ($this->measured)(['reactions' => $index], 3);
+            ($this->measured)(['reactions' => $index, 'comments' => 0, 'shares' => 0], 3);
         }
 
         $top = ($this->insights)()['top'];
@@ -312,8 +312,8 @@ describe('the channels', function () {
         alsoPublishedOn($this->workspace, $onPage, $profile);
         publishedVariant($this->workspace, $this->page, now()->subDays(2));
         // Young posts count here: this table says what is being read.
-        snapshotFor($onPage, ['reactions' => 4, 'comments' => 1, 'reach' => 300]);
-        snapshotFor(publishedVariant($this->workspace, $gone, now()->subDays(3)), ['reactions' => 2]);
+        snapshotFor($onPage, ['reactions' => 4, 'comments' => 1, 'shares' => 0, 'reach' => 300]);
+        snapshotFor(publishedVariant($this->workspace, $gone, now()->subDays(3)), ['reactions' => 2, 'comments' => 0, 'shares' => 0]);
 
         ChannelPolling::pause($stale->id, 600);
         ChannelPolling::pause($idle->id, 600, ChannelPolling::PAUSE_RATE_LIMIT);
@@ -330,7 +330,7 @@ describe('the channels', function () {
                 'metrics' => ['reactions', 'comments', 'shares'],
                 'needs_permission' => ['clicks', 'reach'],
                 // Facebook did not accept its token for reading.
-                'pause' => ['kind' => 'token', 'until' => '2026-11-26T11:00:00+00:00'],
+                'pause' => ['kind' => 'token', 'until' => '2026-11-26T11:00:00+00:00', 'permission' => null],
                 'posts' => 2,
                 'channel_posts' => 2,
                 'measured' => 1,
@@ -356,7 +356,7 @@ describe('the channels', function () {
             ->and($channels['Gone with posts'])->toMatchArray(['status' => 'disconnected', 'posts' => 1, 'measured' => 1])
             ->and($channels['Zebra idle'])->toMatchArray(['id' => $idle->id, 'posts' => 0, 'measured' => 0, 'score' => null])
             // Facebook asked for a wait, and the page says until when.
-            ->and($channels['Zebra idle']['pause'])->toBe(['kind' => 'rate_limit', 'until' => '2026-11-26T10:10:00+00:00']);
+            ->and($channels['Zebra idle']['pause'])->toBe(['kind' => 'rate_limit', 'until' => '2026-11-26T10:10:00+00:00', 'permission' => null]);
     });
 
     it('says nothing of a pause while insights are turned off', function () {
@@ -383,7 +383,7 @@ describe('what the page says when there is little to show', function () {
     });
 
     it('says that nothing was published in this period when older posts exist', function () {
-        ($this->measured)(['reactions' => 3], 40);
+        ($this->measured)(['reactions' => 3, 'comments' => 0, 'shares' => 0], 40);
 
         expect(($this->insights)(['period' => 28])['status'])->toBe('nothing_in_period')
             ->and(($this->insights)(['period' => 90])['status'])->toBe('ok');
@@ -401,7 +401,7 @@ describe('what the page says when there is little to show', function () {
     });
 
     it('lists no post when the measured ones are all too young to compare', function () {
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), pillarIn($this->workspace, ['name' => 'Harbour'])), ['reactions' => 4]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), pillarIn($this->workspace, ['name' => 'Harbour'])), ['reactions' => 4, 'comments' => 0, 'shares' => 0]);
 
         $props = ($this->insights)();
 
@@ -417,7 +417,7 @@ describe('what the page says when there is little to show', function () {
         expect(($this->insights)())->toMatchArray(['status' => 'nothing_published'])
             ->and(($this->insights)()['reading']['enabled'])->toBeFalse();
 
-        ($this->measured)(['reactions' => 3]);
+        ($this->measured)(['reactions' => 3, 'comments' => 0, 'shares' => 0]);
 
         $props = ($this->insights)();
 
@@ -465,7 +465,7 @@ describe('how the numbers are explained', function () {
 
 describe('who may see the page', function () {
     it('shows it to a viewer', function () {
-        ($this->measured)(['reactions' => 3]);
+        ($this->measured)(['reactions' => 3, 'comments' => 0, 'shares' => 0]);
 
         $this->actingAs(userWithRole($this->workspace, Role::Viewer))
             ->get(route('insights.index'))
@@ -488,9 +488,9 @@ describe('who may see the page', function () {
         $foreignChannel = channelIn($other, ['display_name' => 'Foreign Page']);
         $foreignPillar = pillarIn($other, ['name' => 'Foreign pillar']);
         $foreign = publishedVariant($other, $foreignChannel, now()->subDays(3), $foreignPillar, 'Foreign text');
-        snapshotFor($foreign, ['reactions' => 999, 'reach' => 99999]);
+        snapshotFor($foreign, ['reactions' => 999, 'comments' => 0, 'shares' => 0, 'reach' => 99999]);
 
-        $own = ($this->measured)(['reactions' => 2], 3, null, null, 'Own text');
+        $own = ($this->measured)(['reactions' => 2, 'comments' => 0, 'shares' => 0], 3, null, null, 'Own text');
 
         foreach ([[], ['channel' => $foreignChannel->id]] as $query) {
             $props = ($this->insights)(['period' => 90, ...$query]);
@@ -519,10 +519,10 @@ describe('how much the page reads', function () {
         $publish = function (int $count) use ($pillars, $second): void {
             foreach (range(1, $count) as $index) {
                 $variant = publishedVariant($this->workspace, $this->page, now()->subHours(50 + $index), $pillars[$index % 3]);
-                snapshotFor($variant, ['reactions' => $index, 'comments' => $index % 4]);
+                snapshotFor($variant, ['reactions' => $index, 'comments' => $index % 4, 'shares' => 0]);
 
                 if ($index % 2 === 0) {
-                    snapshotFor(alsoPublishedOn($this->workspace, $variant, $second), ['reactions' => 1]);
+                    snapshotFor(alsoPublishedOn($this->workspace, $variant, $second), ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
                 }
             }
         };
@@ -557,19 +557,19 @@ describe('how much the page reads', function () {
 describe('the block on the dashboard', function () {
     it('is not there when nothing of the last week is measured', function () {
         publishedVariant($this->workspace, $this->page, now()->subDay());
-        ($this->measured)(['reactions' => 3], 10);
+        ($this->measured)(['reactions' => 3, 'comments' => 0, 'shares' => 0], 10);
 
         expect($this->actingAs($this->owner)->get(route('dashboard'))->assertOk()->inertiaProps('insights'))->toBeNull();
     });
 
     it('gives the totals of the last seven days, without reach and without a best post while too few compete', function () {
-        ($this->measured)(['reactions' => 8, 'shares' => 1, 'clicks' => 30, 'reach' => 600], 3, null, null, 'A good one');
-        ($this->measured)(['reactions' => 2, 'reach' => 100], 4);
+        ($this->measured)(['reactions' => 8, 'comments' => 0, 'shares' => 1, 'clicks' => 30, 'reach' => 600], 3, null, null, 'A good one');
+        ($this->measured)(['reactions' => 2, 'comments' => 0, 'shares' => 0, 'reach' => 100], 4);
         publishedVariant($this->workspace, $this->page, now()->subHour());
-        ($this->measured)(['reactions' => 500], 9);
+        ($this->measured)(['reactions' => 500, 'comments' => 0, 'shares' => 0], 9);
 
         $foreign = publishedVariant(Workspace::factory()->create(), null, now()->subDays(3), body: 'Foreign text');
-        snapshotFor($foreign, ['reactions' => 999]);
+        snapshotFor($foreign, ['reactions' => 999, 'comments' => 0, 'shares' => 0]);
 
         $insights = $this->actingAs(userWithRole($this->workspace, Role::Viewer))->get(route('dashboard'))->inertiaProps('insights');
 
@@ -578,8 +578,8 @@ describe('the block on the dashboard', function () {
             'posts' => 3,
             'channel_posts' => 3,
             'measured' => 2,
-            'numbers' => ['reactions' => 10, 'comments' => null, 'shares' => 1, 'clicks' => 30, 'reach' => null],
-            'with' => ['reactions' => 2, 'comments' => 0, 'shares' => 1, 'clicks' => 1, 'reach' => 2],
+            'numbers' => ['reactions' => 10, 'comments' => 0, 'shares' => 1, 'clicks' => 30, 'reach' => null],
+            'with' => ['reactions' => 2, 'comments' => 2, 'shares' => 2, 'clicks' => 1, 'reach' => 2],
             'score' => 13,
             'best' => null,
         ]);
@@ -588,9 +588,9 @@ describe('the block on the dashboard', function () {
     it('names the best post once enough posts are old enough to compete', function () {
         config(['noongun.insights.min_measured_posts' => 2]);
 
-        $best = ($this->measured)(['reactions' => 8, 'shares' => 1], 3, null, null, 'The best of the week');
-        ($this->measured)(['reactions' => 2, 'clicks' => 9000], 4);
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), body: 'Too young'), ['reactions' => 700]);
+        $best = ($this->measured)(['reactions' => 8, 'comments' => 0, 'shares' => 1], 3, null, null, 'The best of the week');
+        ($this->measured)(['reactions' => 2, 'comments' => 0, 'shares' => 0, 'clicks' => 9000], 4);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(3), body: 'Too young'), ['reactions' => 700, 'comments' => 0, 'shares' => 0]);
 
         $insights = $this->actingAs($this->owner)->get(route('dashboard'))->inertiaProps('insights');
 
