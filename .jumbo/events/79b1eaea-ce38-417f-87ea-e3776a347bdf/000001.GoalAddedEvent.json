@@ -1,0 +1,22 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "79b1eaea-ce38-417f-87ea-e3776a347bdf",
+  "version": 1,
+  "timestamp": "2026-11-27T22:03:27.224Z",
+  "payload": {
+    "title": "See insights and images working for real (#32)",
+    "objective": "The pages of insights and images are seen in a browser with real data, and the spike scripts settle the assumptions about Facebook that are still open.",
+    "successCriteria": [
+      "Editor interactions for images checked in a browser",
+      "Insights page seen with real numbers on a desktop and a phone",
+      "A draft written with prompt v3",
+      "A Display P3 photo compared from upload to the post on Facebook",
+      "Both Facebook spike scripts run and the platform notes filled in",
+      "The media volume is in the backup of the home server"
+    ],
+    "scopeIn": [],
+    "scopeOut": [],
+    "status": "defined"
+  },
+  "seq": 1
+}

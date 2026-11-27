@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "a8bef1d2-969e-4ee6-8922-dff9cbd7d31f",
+  "version": 9,
+  "timestamp": "2026-11-27T22:03:24.302Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #29 with the libvips engine and deployed on 2026-11-27. The owner uploaded an image in the editor and published it to a Facebook Page the same evening: one JPEG through an unpublished photo upload and attached_media was accepted. Left for GitHub issue #32: the other editor interactions, the assumed Facebook limits, colour on a real P3 photo. LinkedIn images belong to issue #31."
+  },
+  "seq": 9
+}

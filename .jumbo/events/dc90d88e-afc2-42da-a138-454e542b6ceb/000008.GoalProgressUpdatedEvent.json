@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "dc90d88e-afc2-42da-a138-454e542b6ceb",
+  "version": 8,
+  "timestamp": "2026-11-27T22:03:15.415Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #23 and on the home server since 2026-11-26. The owner connected and reconnected four Pages there, including Pages held in a business portfolio."
+  },
+  "seq": 8
+}
