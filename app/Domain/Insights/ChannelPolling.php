@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * - The lock: one run reads a channel at a time.
  * - The pause: after the platform refused a read, the channel is left alone
  *   until the time the platform asked for, or the configured pause. A pause
- *   for a token that was not accepted also ends when the channel is
- *   connected again.
+ *   for a token that was not accepted, or for a permission the platform
+ *   named as missing, also ends when the channel is connected again.
  * - The budget: reading may use a share of the channel's rate limit
  *   (noongun.insights.rate_limit_percent), counted here. The rest is never
  *   touched by reading, so publishing has calls left whatever is polled.
@@ -30,6 +30,8 @@ final class ChannelPolling
     public const PAUSE_RATE_LIMIT = 'rate_limit';
 
     public const PAUSE_TOKEN = 'token';
+
+    public const PAUSE_PERMISSION = 'permission';
 
     public const PAUSE_OTHER = 'other';
 
@@ -62,13 +64,16 @@ final class ChannelPolling
      * - PAUSE_TOKEN: the platform did not accept the token for reading.
      *   Connecting the channel again ends it at once; `until` is when
      *   reading is tried again if nobody does.
+     * - PAUSE_PERMISSION: the platform refused the read and named the
+     *   permission that is missing, which is in `permission`. It ends as a
+     *   PAUSE_TOKEN does. The token is good for publishing.
      * - PAUSE_OTHER: any other refusal or a temporary problem. `until` is
      *   the end of the configured pause.
      *
      * With more than one in place the order above decides. `until` is null
      * only when the stored time cannot be read.
      *
-     * @return array{kind: self::PAUSE_*, until: CarbonImmutable|null}|null
+     * @return array{kind: self::PAUSE_*, until: CarbonImmutable|null, permission?: string}|null
      */
     public static function pauseOf(int $channelId): ?array
     {
@@ -81,6 +86,7 @@ final class ChannelPolling
 
         return match (true) {
             $wait !== null && $kind === self::PAUSE_RATE_LIMIT => ['kind' => $kind, 'until' => self::time($until)],
+            is_array($token) && is_string($token['permission'] ?? null) => ['kind' => self::PAUSE_PERMISSION, 'until' => self::time($token['until'] ?? null), 'permission' => $token['permission']],
             $token !== null => ['kind' => self::PAUSE_TOKEN, 'until' => self::time($token)],
             $wait !== null => ['kind' => $kind, 'until' => self::time($until)],
             default => null,
@@ -113,6 +119,20 @@ final class ChannelPolling
         $seconds = min(max($seconds, 1), InsightsConfig::LONGEST_PAUSE_SECONDS);
 
         Cache::put(self::tokenPauseKey($channelId), now()->addSeconds($seconds)->getTimestamp(), $seconds);
+    }
+
+    /**
+     * Leaves the channel alone because the platform refused the read and
+     * named a permission the token lacks. Nothing changes until someone
+     * adds the permission and connects the channel again, which ends this
+     * pause at once (connectedAgain()), so it is kept where the pause for a
+     * token is kept and replaces one.
+     */
+    public static function pauseForPermission(int $channelId, int $seconds, string $permission): void
+    {
+        $seconds = min(max($seconds, 1), InsightsConfig::LONGEST_PAUSE_SECONDS);
+
+        Cache::put(self::tokenPauseKey($channelId), ['until' => now()->addSeconds($seconds)->getTimestamp(), 'permission' => $permission], $seconds);
     }
 
     /**

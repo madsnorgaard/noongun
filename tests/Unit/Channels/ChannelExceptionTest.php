@@ -72,6 +72,14 @@ it('removes credentials from context, at any depth', function () {
         ->and($context['response'])->toBe('stdClass');
 });
 
+it('gives the permission a platform named as missing, and only a plain name', function () {
+    expect(ChannelException::permanent('facebook', 'Refused.', ['missing_permission' => 'pages_read_user_content'])->missingPermission())->toBe('pages_read_user_content')
+        ->and(ChannelException::permanent('linkedin', 'Refused.', ['missing_permission' => 'r_organization_social'])->missingPermission())->toBe('r_organization_social')
+        ->and(ChannelException::reconnectRequired('facebook', 'Refused.')->missingPermission())->toBeNull()
+        ->and(ChannelException::permanent('facebook', 'Refused.', ['missing_permission' => 'a permission <b>with</b> markup'])->missingPermission())->toBeNull()
+        ->and(ChannelException::permanent('facebook', 'Refused.', ['missing_permission' => ['pages_read_user_content']])->missingPermission())->toBeNull();
+});
+
 it('has no way to chain a previous exception', function () {
     $constructor = new ReflectionMethod(ChannelException::class, '__construct');
     $names = array_map(fn (ReflectionParameter $parameter) => $parameter->getName(), $constructor->getParameters());

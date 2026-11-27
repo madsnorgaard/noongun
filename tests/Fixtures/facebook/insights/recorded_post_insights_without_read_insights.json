@@ -1,0 +1,7 @@
+{
+    "data": [],
+    "paging": {
+        "previous": "https://graph.facebook.test/v99.0/100000000000001_900000000000011/insights?access_token=must-never-be-requested&metric=post_clicks%2Cpost_total_media_view_unique&period=lifetime&since=1795000000&until=1795086400",
+        "next": "https://graph.facebook.test/v99.0/100000000000001_900000000000011/insights?access_token=must-never-be-requested&metric=post_clicks%2Cpost_total_media_view_unique&period=lifetime&since=1795172800&until=1795259200"
+    }
+}

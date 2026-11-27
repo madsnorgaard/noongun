@@ -21,7 +21,9 @@ require_once __DIR__.'/../../../Support/insights.php';
 
 const METRICS_PAGE_TOKEN = 'test-page-token-signal-hill-roasters';
 
-const WITH_INSIGHTS = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights'];
+const WITH_INSIGHTS = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content', 'read_insights'];
+
+const WITHOUT_USER_CONTENT = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'business_management'];
 
 /**
  * The Facebook adapter with the metrics settings the application ships,
@@ -35,6 +37,7 @@ function configureFacebookMetrics(array $overrides = []): void
 
     configureFacebook([
         'insights_scope' => $shipped['insights_scope'],
+        'engagement_scope' => $shipped['engagement_scope'],
         'rate_limit_calls_per_day' => $shipped['rate_limit_calls_per_day'],
         'metrics' => $shipped['metrics'],
         ...$overrides,
@@ -43,7 +46,7 @@ function configureFacebookMetrics(array $overrides = []): void
 
 beforeEach(function () {
     $shipped = config('noongun.channels.facebook');
-    $this->shippedFields = $shipped['metrics']['post_fields'];
+    $this->shippedFields = $shipped['metrics']['engagement_fields'].','.$shipped['metrics']['post_fields'];
 
     configureFacebookMetrics();
     $this->travelTo('2026-11-26 10:00:00');
@@ -608,7 +611,7 @@ describe('the insights permission is optional', function () {
 
         expect($channel->hasScope('read_insights'))->toBeFalse()
             ->and($channel->hasScope('pages_manage_posts'))->toBeTrue()
-            ->and(facebookAdapter()->metricsFor($channel))->toBe([Metric::Reactions, Metric::Comments, Metric::Shares]);
+            ->and(facebookAdapter()->metricsFor($channel))->toBe([Metric::Shares]);
     });
 
     it('still refuses to connect a Page without a permission that publishing needs', function () {
@@ -626,7 +629,7 @@ describe('the insights permission is optional', function () {
 
         expect($checked->status)->toBe(ChannelStatus::Active)
             ->and($checked->hasScope('read_insights'))->toBeFalse()
-            ->and(facebookAdapter()->metricsFor($checked))->toBe([Metric::Reactions, Metric::Comments, Metric::Shares]);
+            ->and(facebookAdapter()->metricsFor($checked))->toBe([Metric::Shares]);
     });
 });
 

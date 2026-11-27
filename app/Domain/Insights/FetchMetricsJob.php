@@ -256,8 +256,13 @@ final class FetchMetricsJob implements ShouldBeUnique, ShouldQueue
             return $reader->fetchMetrics($channel, $variants);
         } catch (ChannelException $e) {
             $skipThese = ! $e->rateLimited();
+            $permission = $e->missingPermission();
 
             $pause = match (true) {
+                // The platform named a permission the token lacks. Asking
+                // again changes nothing until it is added and the channel
+                // is connected again, which ends the pause at once.
+                $permission !== null => InsightsConfig::RECONNECT_PAUSE_SECONDS,
                 // The token is not accepted for reading. Whether the channel
                 // needs a reconnect is for publishing and the token check
                 // (noongun:check-channel-tokens) to decide: a missing
@@ -267,20 +272,24 @@ final class FetchMetricsJob implements ShouldBeUnique, ShouldQueue
                 default => max(InsightsConfig::pauseSeconds(), $e->retryAfterSeconds ?? 0),
             };
 
-            if ($e->requiresReconnect) {
+            if ($permission !== null) {
+                ChannelPolling::pauseForPermission($channel->id, $pause, $permission);
+            } elseif ($e->requiresReconnect) {
                 ChannelPolling::pauseUntilConnectedAgain($channel->id, $pause);
             } else {
                 ChannelPolling::pause($channel->id, $pause, $e->rateLimited() ? ChannelPolling::PAUSE_RATE_LIMIT : ChannelPolling::PAUSE_OTHER);
             }
 
-            Log::warning('Reading the metrics of a channel failed. The channel is left alone for a while.', [
-                'workspace_id' => $this->workspaceId,
-                'channel_id' => $channel->id,
-                'variants' => count($variants),
-                'paused_seconds' => min($pause, InsightsConfig::LONGEST_PAUSE_SECONDS),
-                'message' => $e->getMessage(),
-                ...$e->context(),
-            ]);
+            Log::warning($permission !== null
+                ? 'Reading the metrics of a channel was refused because a permission is missing. Reading is paused until the channel is connected again; publishing is not affected.'
+                : 'Reading the metrics of a channel failed. The channel is left alone for a while.', [
+                    'workspace_id' => $this->workspaceId,
+                    'channel_id' => $channel->id,
+                    'variants' => count($variants),
+                    'paused_seconds' => min($pause, InsightsConfig::LONGEST_PAUSE_SECONDS),
+                    'message' => $e->getMessage(),
+                    ...$e->context(),
+                ]);
         } catch (Throwable $e) {
             // Not an answer from the platform. The exception itself is not
             // logged: HTTP client exceptions can carry tokens.

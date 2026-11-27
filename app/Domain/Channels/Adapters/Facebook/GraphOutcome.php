@@ -23,6 +23,15 @@ enum GraphOutcome
     /** The object does not exist, or not for this token. */
     case NotFound;
 
+    /**
+     * "Object does not exist, cannot be loaded due to missing permission or
+     * reviewable feature, or does not support this operation", sent with
+     * the code of a permission error. It is about the object when the token
+     * holds the permission the message goes on to name, and the caller
+     * knows whether it does.
+     */
+    case NotLoadable;
+
     /** Any other refusal, such as a parameter Facebook does not accept. */
     case Refused;
 }

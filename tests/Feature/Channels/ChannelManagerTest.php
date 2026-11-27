@@ -116,7 +116,10 @@ describe('shipped configuration', function () {
 
         expect($facebook['adapter'])->toBe('App\\Domain\\Channels\\Adapters\\Facebook\\FacebookAdapter')
             ->and($facebook['api_version'])->toMatch('/^v\d+\.\d+$/')
-            ->and($facebook['scopes'])->toBe(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'])
+            ->and($facebook['scopes'])->toBe(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content'])
+            // Asked for by default, and the name is a setting, not a literal in the adapter.
+            ->and($facebook['scopes'])->toContain($facebook['engagement_scope'])
+            ->and($facebook['scopes'])->not->toContain($facebook['insights_scope'])
             ->and($facebook)->toHaveKeys(['app_id', 'app_secret', 'graph_url', 'dialog_url']);
     });
 

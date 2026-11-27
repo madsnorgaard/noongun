@@ -31,6 +31,16 @@ interface ReadsMetrics
     public function metricsFor(Channel $channel): array;
 
     /**
+     * Why metricsFor() leaves metrics out for this channel: each permission
+     * its token lacks, with the metrics that need it. Empty when nothing
+     * is missing. A page uses it to name the permission instead of saying
+     * that one is missing. Makes no platform call.
+     *
+     * @return list<MissingPermission>
+     */
+    public function missingPermissions(Channel $channel): array;
+
+    /**
      * The most calls that reading one variant counts against the rate limit
      * in ChannelCapabilities::$rateLimit, however the adapter batches them.
      * The polling job uses it to stay inside the share of that limit it is
@@ -56,7 +66,10 @@ interface ReadsMetrics
      *
      * A failure of the whole call is a ChannelException: retryable, with
      * retryAfterSeconds when the platform is limiting requests, or
-     * requiresReconnect when the token is no longer accepted. A permission
+     * requiresReconnect when the token is no longer accepted. When the
+     * platform refused the read for a permission it named, the failure
+     * says which (ChannelException::missingPermission()) and does not ask
+     * for a reconnect: the token is good for everything else. A permission
      * that is only missing for some metrics is not a failure: those metrics
      * are null.
      *

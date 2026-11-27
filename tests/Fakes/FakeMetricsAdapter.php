@@ -5,6 +5,7 @@ namespace Tests\Fakes;
 use App\Domain\Channels\Contracts\ChannelCapabilities;
 use App\Domain\Channels\Contracts\Metric;
 use App\Domain\Channels\Contracts\MetricReading;
+use App\Domain\Channels\Contracts\MissingPermission;
 use App\Domain\Channels\Contracts\RateLimit;
 use App\Domain\Channels\Contracts\ReadsMetrics;
 use App\Domain\Channels\Exceptions\ChannelException;
@@ -50,6 +51,9 @@ class FakeMetricsAdapter extends FakeChannelAdapter implements ReadsMetrics
     /** @var list<Metric>|null null means every metric in the capabilities */
     private ?array $channelMetrics = null;
 
+    /** @var list<MissingPermission> */
+    private array $missingPermissions = [];
+
     private int $callsPerVariant = 1;
 
     public function __construct(string $platform = 'facebook')
@@ -62,6 +66,11 @@ class FakeMetricsAdapter extends FakeChannelAdapter implements ReadsMetrics
     public function metricsFor(Channel $channel): array
     {
         return $this->channelMetrics ?? $this->capabilities()->metrics;
+    }
+
+    public function missingPermissions(Channel $channel): array
+    {
+        return $this->missingPermissions;
     }
 
     public function metricCallsPerVariant(): int
@@ -129,6 +138,32 @@ class FakeMetricsAdapter extends FakeChannelAdapter implements ReadsMetrics
         $this->channelMetrics = $metrics;
 
         return $this;
+    }
+
+    /**
+     * The permission every channel lacks, with the metrics that need it.
+     * It also takes those metrics from what the channels may read.
+     *
+     * @param  list<Metric>  $metrics
+     */
+    public function channelsLack(string $permission, array $metrics, bool $requested = true, ?string $setting = 'FAKE_SCOPES'): static
+    {
+        $this->missingPermissions[] = new MissingPermission($permission, $metrics, $requested, $setting);
+        $this->channelMetrics = array_values(array_filter(
+            $this->channelMetrics ?? $this->capabilities()->metrics,
+            fn (Metric $metric): bool => ! in_array($metric, $metrics, true),
+        ));
+
+        return $this;
+    }
+
+    public function failMetricsForPermission(string $permission, int $times = 1): static
+    {
+        return $this->failNextMetrics(ChannelException::permanent(
+            $this->platform(),
+            "The platform does not give these numbers without the permission {$permission}.",
+            ['missing_permission' => $permission],
+        ), $times);
     }
 
     public function withRateLimit(?RateLimit $rateLimit, int $callsPerVariant = 1): static

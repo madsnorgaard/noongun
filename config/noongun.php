@@ -86,7 +86,7 @@ return [
             'dialog_url' => env('FACEBOOK_DIALOG_URL', 'https://www.facebook.com'),
             'scopes' => array_values(array_filter(array_map(
                 trim(...),
-                explode(',', (string) env('FACEBOOK_SCOPES', 'pages_show_list,pages_read_engagement,pages_manage_posts')),
+                explode(',', (string) env('FACEBOOK_SCOPES', 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content')),
             ))),
             // Longest post body in characters. The Graph API documentation
             // gives no limit; this is the one Facebook has stated for posts.
@@ -124,22 +124,32 @@ return [
             // not blamed and not sent again.
             'media_upload_trusted' => (int) env('FACEBOOK_MEDIA_UPLOAD_TRUSTED', 900),
             // The permission that reach and clicks of a post need. It is not
-            // requested unless it is added to FACEBOOK_SCOPES; a Page
-            // connected without it gets reactions, comments and shares only.
+            // requested unless it is added to FACEBOOK_SCOPES.
             'insights_scope' => 'read_insights',
+            // The permission that reactions and comments of a post need.
+            // Facebook refuses a read that asks for either without it, so a
+            // Page connected without it is asked for shares only. It is
+            // requested by default and can be taken out of FACEBOOK_SCOPES.
+            // Neither of the two is needed to connect or to publish. See
+            // docs/platform-notes/meta.md, 2026-11-27.
+            'engagement_scope' => 'pages_read_user_content',
             // Calls a Page token may make in 24 hours: Meta allows 4800 for
             // each user who engaged with the Page, and this is that limit at
             // one such user. Reading metrics uses a share of it.
             'rate_limit_calls_per_day' => 4800,
             // How the numbers of a post are read. "post_fields" is asked of
-            // the post itself: totals only (limit(0) keeps the people out
-            // of the answer), comments counted with their replies (filter
+            // every post and needs no permission beyond the ones a Page is
+            // connected with. "engagement_fields" is asked of the post as
+            // well, only for a Page that holds "engagement_scope": totals
+            // only (limit(0) keeps the people and their words out of the
+            // answer), comments counted with their replies (filter
             // "stream"). "clicks" and "reach" are the names of the insights
             // metrics; Meta renames these from time to time, and an empty
             // name means the number is not asked for. "batch_size" is the
             // most reads in one batch request, at most 50.
             'metrics' => [
-                'post_fields' => 'reactions.summary(total_count).limit(0),comments.filter(stream).summary(true).limit(0),shares',
+                'post_fields' => 'shares',
+                'engagement_fields' => 'reactions.summary(total_count).limit(0),comments.filter(stream).summary(true).limit(0)',
                 'clicks' => env('FACEBOOK_METRIC_CLICKS', 'post_clicks'),
                 'reach' => env('FACEBOOK_METRIC_REACH', 'post_total_media_view_unique'),
                 'period' => 'lifetime',

@@ -78,6 +78,22 @@ final class GraphClient
 
     private const UNKNOWN_ALIAS_CODE = 803;
 
+    /**
+     * How a permission error names the permission it is about: "This
+     * endpoint requires the 'pages_read_user_content' permission or the
+     * 'Page Public Content Access' feature." Seen on the real API on
+     * 2026-11-27, see docs/platform-notes/meta.md. Only a name made of
+     * lower case letters, digits and underscores is taken from it.
+     */
+    private const NAMED_PERMISSION = '/\brequires (?:the )?\'?([a-z][a-z0-9_]{2,63})\'? permission\b/';
+
+    /**
+     * How the message of a permission error starts when Facebook could not
+     * load the object that was asked for. The same message goes on to name
+     * a permission, so the start is what tells the two apart.
+     */
+    private const NOT_LOADABLE = '/\A\s*(?:\(#\d+\)\s*)?Object does not exist\b/i';
+
     /** Most characters of an error message from Facebook that are kept. */
     private const MESSAGE_LENGTH = 300;
 
@@ -434,6 +450,13 @@ final class GraphClient
         ];
 
         $detail = $said === null ? '' : ' Facebook said: '.$said;
+        $permission = $this->permissionProblem($code) ? $this->permissionNamedIn($error) : null;
+
+        if ($permission !== null) {
+            // An object that could not be loaded names a permission too,
+            // without saying that the token lacks it.
+            $context[$this->notLoadable($error) ? 'named_permission' : 'missing_permission'] = $permission;
+        }
 
         // Not followed, see the class comment. The address it names is
         // not repeated either. For a call that creates something the
@@ -449,7 +472,9 @@ final class GraphClient
         if ($this->tokenOrPermissionProblem($code, $subcode)) {
             return $failure::reconnectRequired(
                 $this->platform,
-                'Facebook no longer accepts this connection, or a permission is missing. Connect the Page again.'.$detail,
+                (isset($context['missing_permission'])
+                    ? "Facebook refused this because the permission {$permission} is missing. Add it to the Meta app and to the permissions this instance asks for, then connect the Page again."
+                    : 'Facebook no longer accepts this connection, or a permission is missing. Connect the Page again.').$detail,
                 $context,
             );
         }
@@ -532,6 +557,7 @@ final class GraphClient
 
         return match (true) {
             $this->tokenProblem($code, $subcode) => GraphOutcome::TokenRefused,
+            $this->permissionProblem($code) && $this->notLoadable($error) => GraphOutcome::NotLoadable,
             $this->permissionProblem($code) => GraphOutcome::PermissionMissing,
             $this->rateLimited($code), $response->status() === 429 => GraphOutcome::RateLimited,
             $code === self::NOT_FOUND_CODE && $subcode === self::NOT_FOUND_SUBCODE,
@@ -557,6 +583,24 @@ final class GraphClient
     {
         return $code === self::PERMISSION_CODE
             || ($code !== null && $code >= 200 && $code <= 299);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $error
+     */
+    private function permissionNamedIn(array $error): ?string
+    {
+        $message = is_string($error['message'] ?? null) ? $error['message'] : '';
+
+        return preg_match(self::NAMED_PERMISSION, $message, $found) === 1 ? $found[1] : null;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $error
+     */
+    private function notLoadable(array $error): bool
+    {
+        return is_string($error['message'] ?? null) && preg_match(self::NOT_LOADABLE, $error['message']) === 1;
     }
 
     private function rateLimited(?int $code): bool
