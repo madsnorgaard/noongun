@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "36222085-6d6e-4846-b4ac-0fecfae07fd7",
+  "version": 1,
+  "timestamp": "2026-11-28T16:18:40.049Z",
+  "payload": {
+    "title": "The smoke environment fails closed through settings and a seeder that refuses",
+    "context": "Issue #34: rule 6 covers Pest through preventStrayRequests, but a served app has no such guard.",
+    "rationale": "No fake mode in production code. The smoke env file points the platforms at a closed loopback port, sets no LLM key and uses the sync queue. SmokeSeeder refuses any other configuration and any database not named *_smoke.",
+    "alternatives": [],
+    "consequences": "The smoke run can open pages and failure paths, never a successful publish or draft. A new platform or provider address must be added to the env file and to the seeder's list."
+  },
+  "seq": 1
+}

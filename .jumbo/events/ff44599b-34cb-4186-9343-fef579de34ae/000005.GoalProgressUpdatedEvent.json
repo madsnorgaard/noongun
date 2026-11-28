@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "ff44599b-34cb-4186-9343-fef579de34ae",
+  "version": 5,
+  "timestamp": "2026-11-28T16:18:42.006Z",
+  "payload": {
+    "taskDescription": "Playwright run on test/34-browser-smoke: 16 tests over sign-in, dashboard, queue, history, calendar, editor, Insights, Channels and 404 in light and dark; two defects fixed (calendar overflow, joined sentence on Insights). 3601 tests. Not verified: the CI job on GitHub, write actions in a browser, a real upload, narrow widths."
+  },
+  "seq": 5
+}

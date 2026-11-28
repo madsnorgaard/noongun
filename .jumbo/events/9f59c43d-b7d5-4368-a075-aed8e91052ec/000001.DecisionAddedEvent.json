@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "9f59c43d-b7d5-4368-a075-aed8e91052ec",
+  "version": 1,
+  "timestamp": "2026-11-28T16:18:40.369Z",
+  "payload": {
+    "title": "Smoke data comes from a dedicated seeder that writes states directly",
+    "context": "Issue #34: Insights needs published posts with snapshots, which no action in a smoke run can produce.",
+    "rationale": "The same shortcut as the factories, guarded to smoke databases only, so rule 1 is untouched in application code.",
+    "alternatives": [],
+    "consequences": "The seeder must follow schema changes; SmokeSeederTest runs it in the Pest suite."
+  },
+  "seq": 1
+}
