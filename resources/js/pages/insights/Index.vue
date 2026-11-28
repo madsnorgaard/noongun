@@ -899,14 +899,16 @@ const permissionToDo = computed(() =>
                     connects and publishes without it, and the numbers that need
                     it stay a dash. A post gets a score, and is ranked, only
                     when its reactions, comments and shares are all read.
-                    <template v-if="permission">{{ permission }}</template>
+                    <template v-if="permission">{{
+                        permission + ' '
+                    }}</template>
                     <template v-if="reading.can_set_up">
                         <span
                             v-for="step in permissionToDo"
                             :key="step.id"
                             data-test="permission-steps"
                         >
-                            {{ step.text }}
+                            {{ step.text + ' ' }}
                         </span>
                         A permission is given when a channel is connected, so a
                         channel that was connected before has to be connected
