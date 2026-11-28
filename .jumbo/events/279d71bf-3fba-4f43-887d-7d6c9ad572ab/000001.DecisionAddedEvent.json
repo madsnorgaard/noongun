@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "279d71bf-3fba-4f43-887d-7d6c9ad572ab",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:06.375Z",
+  "payload": {
+    "title": "The automatic retry is called the second gun, without a time",
+    "context": "Issue #36: the delay of the next attempt lives only in the queue.",
+    "rationale": "The publishing job is not changed to print a time.",
+    "alternatives": [],
+    "consequences": "Showing a time needs a stored next attempt on the variant first. Every wait is called the second gun, so with several retries the name is loose."
+  },
+  "seq": 1
+}

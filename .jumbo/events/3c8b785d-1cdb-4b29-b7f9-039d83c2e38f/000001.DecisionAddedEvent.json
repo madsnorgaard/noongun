@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "3c8b785d-1cdb-4b29-b7f9-039d83c2e38f",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:05.752Z",
+  "payload": {
+    "title": "'At noon' fills the time field and schedules nothing",
+    "context": "Issue #36: a one-click noon choice in the editor.",
+    "rationale": "One road for scheduling and validation, and no implicit approval.",
+    "alternatives": [],
+    "consequences": "Noon::next() on the server gives the next 12:00 on the workspace clock as a prop. A stale page is refused by the existing time check."
+  },
+  "seq": 1
+}

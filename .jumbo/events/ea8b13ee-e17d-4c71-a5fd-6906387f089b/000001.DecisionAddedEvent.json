@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "ea8b13ee-e17d-4c71-a5fd-6906387f089b",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:06.693Z",
+  "payload": {
+    "title": "A 404 is answered by NotFoundPage, without a fallback route",
+    "context": "Issue #36: the framework's plain 404 page was white in dark mode and had no way back.",
+    "rationale": "A fallback route changes 404 and 405 behaviour that tests rely on.",
+    "alternatives": [],
+    "consequences": "Unmatched addresses get security headers and theme applied by the page class and have no session. JSON requests keep the plain answer."
+  },
+  "seq": 1
+}
