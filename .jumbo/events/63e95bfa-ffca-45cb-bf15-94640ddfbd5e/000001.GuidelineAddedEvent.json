@@ -1,0 +1,14 @@
+{
+  "type": "GuidelineAddedEvent",
+  "aggregateId": "63e95bfa-ffca-45cb-bf15-94640ddfbd5e",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:11.900Z",
+  "payload": {
+    "category": "process",
+    "title": "A goal does not close with open not-verified items",
+    "description": "Every goal and pull request lists what was not verified against the real thing (a browser, a real platform call, the production stack). The goal stays submitted until each item is verified or moved to a named follow-up goal.",
+    "rationale": "M6 and images shipped with pages no one had seen in a browser and a permission no test had met. The first real read failed.",
+    "examples": []
+  },
+  "seq": 1
+}
