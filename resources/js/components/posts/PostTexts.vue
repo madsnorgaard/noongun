@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import PostImages from '@/components/posts/PostImages.vue';
-import { formatDateTime, useWorkspaceTimezone, webAddress } from '@/lib/posts';
+import {
+    formatDay,
+    formatTime,
+    useWorkspaceTimezone,
+    webAddress,
+} from '@/lib/posts';
+import { voice } from '@/lib/voice';
 import type { AttachedMedia, Post } from '@/types/posts';
 
 /**
@@ -130,12 +136,23 @@ const imageSets = computed(() => {
                     v-if="variant.published"
                     class="text-sm text-muted-foreground"
                 >
-                    Published
-                    <span v-if="variant.published_at" class="font-mono">
-                        {{ formatDateTime(variant.published_at, timezone) }}
+                    <span
+                        v-if="variant.published_at"
+                        :data-test="`fired-${variant.id}`"
+                    >
+                        {{ voice.firedAt }}
+                        <span class="font-mono">{{
+                            formatTime(variant.published_at, timezone)
+                        }}</span>
+                        on
+                        <span class="font-mono">{{
+                            formatDay(variant.published_at, timezone)
+                        }}</span
+                        >.
                     </span>
+                    <template v-else>Published.</template>
                     <template v-if="webAddress(variant.permalink)">
-                        -
+                        {{ ' ' }}
                         <a
                             :href="webAddress(variant.permalink) ?? undefined"
                             target="_blank"
@@ -161,7 +178,7 @@ const imageSets = computed(() => {
                     class="max-w-[72ch] text-sm text-muted-foreground"
                 >
                     The last attempt did not get through. It is tried again
-                    automatically. {{ variant.error }}
+                    automatically. {{ voice.secondGun }} {{ variant.error }}
                 </p>
                 <p
                     v-else-if="variant.error"
