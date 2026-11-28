@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "85f35b58-097e-4376-935d-e9e923f5a0ec",
+  "version": 1,
+  "timestamp": "2026-11-28T21:10:33.412Z",
+  "payload": {
+    "name": "StoresTimesInUtc",
+    "type": "lib",
+    "description": "Trait on every Eloquent model that converts a date to UTC before it becomes the stored string",
+    "responsibility": "Hold rule 7 on model writes",
+    "path": "app/Support/Database/StoresTimesInUtc.php",
+    "status": "active"
+  },
+  "seq": 1
+}

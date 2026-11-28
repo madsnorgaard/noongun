@@ -1,0 +1,11 @@
+{
+  "type": "WorkerIdentifiedEvent",
+  "aggregateId": "ef5fe5a3-d6bd-484a-96b6-a01b35db5adf",
+  "version": 1,
+  "timestamp": "2026-11-28T18:47:02.415Z",
+  "payload": {
+    "hostSessionKey": "5f223e5e85a330962412d1096678bce8aae856b8e3b1ec82059215258fa02737",
+    "mode": null
+  },
+  "seq": 2
+}
