@@ -139,7 +139,14 @@ it('names the approval nowhere outside app/: not in a route file, the schedule, 
         }
     }
 
-    expect($found)->toBe([]);
+    expect($found)->toBe(['database/seeders/SmokeSeeder.php']);
+});
+
+it('lets the one seeder that places posts in a state run only where nothing can be published', function () {
+    $source = (string) file_get_contents(base_path('database/seeders/SmokeSeeder.php'));
+    expect(preg_match('/public function run\\([^)]*\\): void\\s*\\{\\s*\\$this->refuseOutsideTheSmokeEnvironment\\(\\);/', $source))->toBe(1)
+        ->and($source)->toContain("str_ends_with(\$database, '_smoke')")
+        ->and(file_get_contents(base_path('database/seeders/DatabaseSeeder.php')))->not->toContain('SmokeSeeder');
 });
 
 it('cannot hold a post on its way to a platform without an approval, because the database refuses the row', function (PostState $state) {
