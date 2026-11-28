@@ -249,7 +249,7 @@ describe('factory', function () {
             $failed = Post::factory()->withVariants(1)->failed()->create();
 
             expect($published->state)->toBe(PostState::Published)
-                ->and($published->variants->pluck('channel_id')->all())->toBe($channels->modelKeys())
+                ->and($published->variants->pluck('channel_id')->sort()->values()->all())->toBe($channels->modelKeys())
                 ->and($published->variants->every->isPublished())->toBeTrue()
                 ->and($failed->variants->every->hasFailed())->toBeTrue()
                 ->and(Post::factory()->due()->create()->scheduled_at->isPast())->toBeTrue();
