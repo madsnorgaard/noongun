@@ -244,10 +244,74 @@ what happens, in the order it happens. Examples from the guide:
 
 Words to keep: a post has a **firing time** and **fires**; the week is **loaded**;
 a post that went out is **published**; one that did not is **failed** and "was not
-published". Do not use the cannon for state names.
+published". Do not use the cannon for state names. The few lines that do speak of
+the gun are listed under "The noon gun" below.
 
 "Voice rules advise. Only platform limits block." Advice is shown in dark brass
 and never disables a button.
+
+### The noon gun
+
+The interface has a small, dry voice drawn from the gun on Signal Hill. It is
+allowed only where nothing is at stake, and the tool must never read as a toy.
+
+Where it may stand:
+
+- an empty state
+- a line of history about something that already went well
+- the page for an address that leads nowhere
+- the label of a choice nobody has to make
+
+Where it never stands:
+
+- an error or a warning, and the sentence that says what failed
+- a control that approves, schedules, publishes, sends again, rejects or deletes
+- a dialog that asks for confirmation
+- the name of a state: Draft, Approved, Scheduled, Publishing, Published,
+  Failed and Rejected keep their words everywhere
+
+How it is written:
+
+- One dry line in a place, never two. The plain sentence that says what to do
+  next stays next to it.
+- No contractions, no emoji, short hyphens only, no exclamation marks.
+- It never replaces information. A time stays a real time, a count a real count.
+
+Every line is in `resources/js/lib/voice.ts`, and nowhere else. These are all
+of them. A new one is added to that file and to this table in the same change;
+`tests/Feature/VoiceTest.php` fails when the two differ.
+
+| Place | Line | File |
+|---|---|---|
+| Next to the planned time of a draft and the firing time of an approved post | "At noon" | `pages/posts/Edit.vue` |
+| The working list of the queue with nothing in it | "Nothing loaded. The gun stays quiet." | `pages/queue/Index.vue` |
+| The history of the queue with nothing in it | "Nothing fired yet." | `pages/queue/Index.vue` |
+| Under a text that is on its platform, in the queue, the history and the post | "Fired at 12:00 on Wed 25 Nov 2026." | `components/posts/PostTexts.vue` |
+| Under a text whose last attempt is being tried again, after the plain sentence | "The second gun is loaded." | `components/posts/PostTexts.vue` |
+| The dashboard, in the Queue card | "Days since the last misfire: 14" | `pages/Dashboard.vue` |
+| The same place, for a workspace without one | "No misfire on record." | `pages/Dashboard.vue` |
+| The page for an address that leads nowhere | "Nothing on this hill." | `pages/errors/NotFound.vue` |
+
+Notes on each:
+
+- **At noon** fills the time field with 12:00 on the clock of the workspace: on
+  the day the field holds, or on the next day that still has a noon ahead when
+  the field is empty or that noon has passed. It schedules nothing. The post is
+  saved, approved or scheduled with the plain button, as before.
+- **Fired at** carries the real time and day the platform took the text, on the
+  clock of the workspace. The line starts with "Fired at"; the page adds the
+  time and the day. The state chip of the post still says Published.
+- **The second gun** is the automatic retry of `PublishPostJob`. The line comes
+  after "The last attempt did not get through. It is tried again
+  automatically." and before the reason, both of which stay. It names no time,
+  because the time of the next attempt is known only to the queue. A post that
+  ends as failed never mentions it.
+- **A misfire** is a round of publishing that ended with the post in the failed
+  state, including one with a text whose outcome is unknown. See ADR 0018. The
+  figure counts whole calendar days on the clock of the workspace.
+- **Nothing on this hill** has one plain sentence under it, "This address does
+  not lead to a page.", and one plain link, "Back to the queue". Someone who is
+  not signed in sees the same page, and the link takes them to sign in first.
 
 ## Accessibility minimums
 
