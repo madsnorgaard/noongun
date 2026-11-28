@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "b695c331-d229-4f4a-a189-f47bce244d4b",
+  "version": 1,
+  "timestamp": "2026-11-28T16:27:51.878Z",
+  "payload": {
+    "title": "The write-side UTC gap is described by skipped tests, not fixed here",
+    "context": "Issue #33: Eloquent formats a date in the timezone the object carries, so a local time written or bound without conversion is stored as local wall time. Every caller converts first today.",
+    "rationale": "The fix touches every model and the query binding and deserves its own change and review.",
+    "alternatives": [],
+    "consequences": "Two skipped tests in UtcTest describe the rule; issue #39 removes the skip. Until then rule 7 on writes rests on convention."
+  },
+  "seq": 1
+}

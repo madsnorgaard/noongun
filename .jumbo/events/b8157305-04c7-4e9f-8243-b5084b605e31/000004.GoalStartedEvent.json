@@ -1,0 +1,13 @@
+{
+  "type": "GoalStartedEvent",
+  "aggregateId": "b8157305-04c7-4e9f-8243-b5084b605e31",
+  "version": 4,
+  "timestamp": "2026-11-28T16:27:52.807Z",
+  "payload": {
+    "status": "doing",
+    "claimedBy": "d096453d-c88b-41d2-8fcf-4c4dcf9e1667",
+    "claimedAt": "2026-11-28T16:27:52.805Z",
+    "claimExpiresAt": "2026-11-28T16:57:52.805Z"
+  },
+  "seq": 4
+}

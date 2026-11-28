@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "be31df64-0809-4bd7-ad60-69ceae537cc0",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:49.045Z",
+  "payload": {
+    "description": "A post reaches a platform only from the approved state, and only Post::approve() through ApprovePost, from a signed-in person, sets it. No auto-approve default. Proved by tests/Architecture/ApprovalTest.php and tests/Feature/Scheduling/NothingPublishesWithoutApprovalTest.php."
+  },
+  "seq": 2
+}

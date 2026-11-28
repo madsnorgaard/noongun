@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "5d206b99-9d31-4e9e-aaad-f499a962fcf1",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:49.671Z",
+  "payload": {
+    "description": "Every secret column has an encrypted or hashed cast and is hidden; jobs and events carry ids only; log calls name no secret; fixtures hold no token. Proved by tests/Architecture/SecretsTest.php. Not covered: there is no filter on the log itself."
+  },
+  "seq": 2
+}

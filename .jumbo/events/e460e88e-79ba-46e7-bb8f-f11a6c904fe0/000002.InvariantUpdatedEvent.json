@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "e460e88e-79ba-46e7-bb8f-f11a6c904fe0",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:50.001Z",
+  "payload": {
+    "description": "Prism, HTTP clients, payment SDKs and platform hosts appear only in the adapters, generators and gateways. Controllers, jobs and UI call ChannelAdapter, DraftGenerator and BillingGateway. Proved by tests/Architecture/VendorBoundariesTest.php."
+  },
+  "seq": 2
+}

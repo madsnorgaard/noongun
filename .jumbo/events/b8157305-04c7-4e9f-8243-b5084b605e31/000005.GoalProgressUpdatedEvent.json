@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "b8157305-04c7-4e9f-8243-b5084b605e31",
+  "version": 5,
+  "timestamp": "2026-11-28T16:27:53.132Z",
+  "payload": {
+    "taskDescription": "Architecture suite on test/33-rules-as-tests: seven files, one per rule, each shown to fail; two small violations fixed (permission literal, LinkedIn and OpenAI credentials in tests). 3657 tests, 5 skipped. Open: write-side UTC enforcement (#39)."
+  },
+  "seq": 5
+}

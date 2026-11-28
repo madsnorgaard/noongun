@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "112fe164-563f-4652-9a89-6978ed34d8df",
+  "version": 1,
+  "timestamp": "2026-11-28T16:27:51.567Z",
+  "payload": {
+    "title": "The Facebook portfolio permission is a setting",
+    "context": "Issue #33: the rule 5 scan found business_management as a literal in FacebookAdapter.",
+    "rationale": "Permission names change with the platform and belong in config like the insights scopes.",
+    "alternatives": [],
+    "consequences": "New setting channels.facebook.portfolio_scope. The shown text is unchanged."
+  },
+  "seq": 1
+}
