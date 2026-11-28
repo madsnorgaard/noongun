@@ -46,6 +46,7 @@ class PostController extends Controller
             'post' => null,
             'channels' => $this->presenter->channelOptions(null),
             'planned' => $this->plannedFromQuery($request),
+            'noon' => $this->presenter->nextNoon(),
             'uploads' => MediaPresenter::uploads(),
             'insights' => null,
             'reading' => null,
@@ -75,6 +76,7 @@ class PostController extends Controller
             'post' => $this->presenter->present($post, $this->mayChangePosts($request)),
             'channels' => $this->presenter->channelOptions($post),
             'planned' => null,
+            'noon' => $this->presenter->nextNoon(),
             'uploads' => MediaPresenter::uploads(),
             // How the texts that are on a platform did, with the readings
             // over time. Null for a post that was never published.
