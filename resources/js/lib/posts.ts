@@ -44,6 +44,31 @@ export function formatDateTime(instant: string, timezone: string): string {
 }
 
 /**
+ * The time of day of a stored instant on the clock of the workspace.
+ */
+export function formatTime(instant: string, timezone: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: timezone,
+    }).format(new Date(instant));
+}
+
+/**
+ * The day of a stored instant on the clock of the workspace.
+ */
+export function formatDay(instant: string, timezone: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: timezone,
+    }).format(new Date(instant));
+}
+
+/**
  * A calendar date ("2026-11-25") in words. The date is already local to the
  * workspace, so it is formatted as it is, without any shift.
  */

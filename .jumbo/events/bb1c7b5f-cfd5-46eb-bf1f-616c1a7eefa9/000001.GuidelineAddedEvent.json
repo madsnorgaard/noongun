@@ -1,0 +1,14 @@
+{
+  "type": "GuidelineAddedEvent",
+  "aggregateId": "bb1c7b5f-cfd5-46eb-bf1f-616c1a7eefa9",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:07.025Z",
+  "payload": {
+    "category": "codingStyle",
+    "title": "Voice lines live only in voice.ts and the design table",
+    "description": "A noon gun line is never written inline in a Vue file. It is added to resources/js/lib/voice.ts and to the table in docs/design.md.",
+    "rationale": "All of the voice can then be reviewed in one place, and VoiceTest fails on a stray line.",
+    "examples": []
+  },
+  "seq": 1
+}

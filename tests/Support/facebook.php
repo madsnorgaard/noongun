@@ -38,6 +38,7 @@ function configureFacebook(array $overrides = []): void
             'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'],
             'insights_scope' => 'read_insights',
             'engagement_scope' => 'pages_read_user_content',
+            'portfolio_scope' => 'business_management',
             'media_types' => ['image/jpeg', 'image/png'],
             'max_media_items' => 6,
             'max_media_bytes' => 7_000_000,

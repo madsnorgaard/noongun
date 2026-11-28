@@ -130,6 +130,7 @@ class PostFactory extends Factory
                 DB::table('post_variants')->where('post_id', $post->id)->whereNull('external_id')->update([
                     'error' => 'The platform refused the post.',
                 ]);
+                DB::table('posts')->where('id', $post->id)->update(['failed_at' => now()]);
             });
     }
 

@@ -19,6 +19,7 @@ use App\Domain\Content\PostPreconditions;
 use App\Domain\Content\PostState;
 use App\Domain\Drafting\DraftingConfig;
 use App\Domain\Drafting\Models\DraftRun;
+use App\Domain\Scheduling\Noon;
 use App\Domain\Workspaces\CurrentWorkspace;
 
 /**
@@ -76,6 +77,17 @@ final class PostPresenter
                 'delete' => $mayChange && DeletePost::allows($post),
             ],
         ];
+    }
+
+    /**
+     * The next 12:00 on the clock of the workspace, in the format of the
+     * time field. The editor offers it as "At noon".
+     */
+    public function nextNoon(): string
+    {
+        $workspace = $this->currentWorkspace->getOrFail();
+
+        return $workspace->toLocal(Noon::next($workspace))->format(self::LOCAL_FORMAT);
     }
 
     /**

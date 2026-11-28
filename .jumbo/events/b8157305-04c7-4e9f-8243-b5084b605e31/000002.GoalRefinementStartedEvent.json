@@ -1,0 +1,14 @@
+{
+  "type": "GoalRefinementStartedEvent",
+  "aggregateId": "b8157305-04c7-4e9f-8243-b5084b605e31",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:52.199Z",
+  "payload": {
+    "status": "in-refinement",
+    "refinementStartedAt": "2026-11-28T16:27:52.199Z",
+    "claimedBy": "d096453d-c88b-41d2-8fcf-4c4dcf9e1667",
+    "claimedAt": "2026-11-28T16:27:52.198Z",
+    "claimExpiresAt": "2026-11-28T16:57:52.198Z"
+  },
+  "seq": 2
+}

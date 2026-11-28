@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "1443532e-5bed-4b6f-bdc4-ee5384e0ac04",
+  "version": 1,
+  "timestamp": "2026-11-28T16:18:40.703Z",
+  "payload": {
+    "title": "The smoke run enforces the copy rules on every visited page",
+    "context": "Issue #34: the writing-style rule had no automated check.",
+    "rationale": "One pattern pass over the visible text of each visited page is cheap and found a joined sentence on Insights.",
+    "alternatives": [],
+    "consequences": "Text on smoke pages must hold no contractions, no em dashes and no joined sentences. A legitimate possessive would need the rule relaxed."
+  },
+  "seq": 1
+}

@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "941cb9a0-e142-4060-a277-440f2b69de7d",
+  "version": 5,
+  "timestamp": "2026-11-28T16:22:08.258Z",
+  "payload": {
+    "taskDescription": "Voice on feat/36-voice: At noon, empty queue and history lines, Fired at, second gun, misfire figure with posts.failed_at, own 404 page, rule in docs/design.md and ADR 0018. 3683 tests. Not verified: no page seen in a browser yet."
+  },
+  "seq": 5
+}

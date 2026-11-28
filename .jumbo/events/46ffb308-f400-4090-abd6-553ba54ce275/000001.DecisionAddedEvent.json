@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "46ffb308-f400-4090-abd6-553ba54ce275",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:05.432Z",
+  "payload": {
+    "title": "The noon gun voice stands only where nothing is at stake",
+    "context": "Issue #36, ADR 0018: the owner wants a dry voice without the tool becoming a toy.",
+    "rationale": "Errors, controls, dialogs and state names must stay unambiguous.",
+    "alternatives": [],
+    "consequences": "Every voice line lives in resources/js/lib/voice.ts and in the table in docs/design.md. VoiceTest holds the two together, so a new line needs both."
+  },
+  "seq": 1
+}

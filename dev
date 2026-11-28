@@ -32,6 +32,7 @@ Usage: ./dev <command> [arguments]
   vite        Run the Vite dev server with hot reload
   migrate     Run database migrations
   migrations  Check that all migrations run forwards and backwards (test database)
+  smoke [args] Open the main pages in a browser with Playwright (database noongun_smoke)
 HELP
 }
 
@@ -74,6 +75,29 @@ case "$command" in
         for step in "migrate:fresh" "migrate:reset" "migrate"; do
             docker compose exec -e DB_DATABASE=noongun_testing app php artisan "$step" --force --no-interaction
         done
+        ;;
+
+    smoke)
+        port="${NOONGUN_SMOKE_PORT:-8090}"
+        address="http://127.0.0.1:${port}"
+        container="noongun-smoke"
+        smoke_env=(--env-from-file tests/Browser/smoke.env -e "APP_URL=${address}" -e NOONGUN_AUTO_MIGRATE=false)
+
+        docker rm -f "$container" > /dev/null 2>&1 || true
+        trap 'docker rm -f "$container" > /dev/null 2>&1 || true' EXIT
+
+        docker compose run --rm --no-deps -T --entrypoint "" app npm run build
+        # The first migrate creates the database when it does not exist yet.
+        docker compose run --rm --no-deps -T "${smoke_env[@]}" --entrypoint "" app sh -c \
+            'php artisan migrate --force --no-interaction && php artisan migrate:fresh --force --no-interaction --seed --seeder=SmokeSeeder'
+        docker compose run -d --no-deps --name "$container" "${smoke_env[@]}" -p "127.0.0.1:${port}:8080" app > /dev/null
+
+        for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null "${address}/login" 2> /dev/null && break
+            sleep 1
+        done
+
+        SMOKE_BASE_URL="$address" npx playwright test "$@"
         ;;
 
     help | -h | --help) usage ;;

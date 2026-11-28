@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "5e004169-390b-43e4-9ad8-0617ffcd4d4e",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:50.635Z",
+  "payload": {
+    "description": "Stray requests are refused wherever the application boots, Prism included, platform credentials are forced empty, and nothing under tests/ has another way out. Real calls only happen in scripts under scripts/spike/. Proved by tests/Architecture/NoNetworkInTestsTest.php."
+  },
+  "seq": 2
+}

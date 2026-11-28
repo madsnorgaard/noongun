@@ -15,6 +15,7 @@ import {
     shortText,
     useWorkspaceTimezone,
 } from '@/lib/posts';
+import { voice } from '@/lib/voice';
 import { approve, create, reject, show, unschedule } from '@/routes/posts';
 import { create as propose } from '@/routes/proposals';
 import { approve as approveSelection, index } from '@/routes/queue';
@@ -283,7 +284,7 @@ function failedHeadline(post: Post): string {
                 class="rounded-xl bg-card p-6 shadow-xs"
                 data-test="queue-empty"
             >
-                <h2 class="text-heading">The queue is empty</h2>
+                <h2 class="text-heading">{{ voice.emptyQueue }}</h2>
                 <p class="mt-1 text-muted-foreground">
                     <template v-if="can.manage">
                         Write a post, approve it and give it a firing time. It
@@ -698,7 +699,7 @@ function failedHeadline(post: Post): string {
                 class="rounded-xl bg-card p-6 shadow-xs"
                 data-test="history-empty"
             >
-                <h2 class="text-heading">Nothing here yet</h2>
+                <h2 class="text-heading">{{ voice.emptyHistory }}</h2>
                 <p class="mt-1 text-muted-foreground">
                     Published and rejected posts are kept here.
                 </p>

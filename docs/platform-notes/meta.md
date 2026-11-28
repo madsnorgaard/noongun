@@ -514,7 +514,8 @@ What the adapter does since this date:
   kept for it. The connect pages show the list.
 - A Page that is not listed cannot be known. The connect pages therefore always show
   one line about business portfolios and `business_management`, and the README section
-  "A Page is missing" lists the causes.
+  "A Page is missing" lists the causes. The line takes the name of the permission from
+  the setting `portfolio_scope`, like `insights_scope` and `engagement_scope`.
 
 ### Confirmed by a second connect
 

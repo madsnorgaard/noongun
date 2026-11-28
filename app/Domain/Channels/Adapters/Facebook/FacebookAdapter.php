@@ -488,7 +488,10 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
      */
     public function missingAccountsHint(): string
     {
-        return 'A Page you ticked on Facebook is not here? Facebook leaves out Pages that belong to a business portfolio unless the app also has the business_management permission. The README says how to add it.';
+        return sprintf(
+            'A Page you ticked on Facebook is not here? Facebook leaves out Pages that belong to a business portfolio unless the app also has the %s permission. The README says how to add it.',
+            $this->setting('portfolio_scope'),
+        );
     }
 
     public function authorizationUrl(Workspace $workspace, string $state): string

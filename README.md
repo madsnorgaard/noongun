@@ -59,6 +59,7 @@ trust.
 ./dev stan         # Larastan
 ./dev check        # lint, stan and test
 ./dev migrations   # migrations forwards, backwards and forwards (test database)
+./dev smoke        # open the main pages in a browser (see "Browser smoke run")
 
 ./dev artisan ...  # any artisan command
 ./dev composer ... # any composer command
@@ -1709,7 +1710,67 @@ The tests of what a stored image is run once with each image engine
 (the dataset `image engines`); those for an engine the machine does not have
 are skipped, so the suite also runs where libvips is not installed.
 GitHub Actions runs Pint, Larastan, the migration check and Pest on every pull
-request (`.github/workflows/ci.yml`).
+request (`.github/workflows/ci.yml`), and the browser smoke run in a job of
+its own.
+
+### Browser smoke run
+
+A feature test proves what a page is given, not that it can be opened. The
+smoke run opens the main pages in Chromium with Playwright: it signs in
+through the form, then opens the dashboard, the queue, its history, the
+calendar, a draft with an image in the editor, Insights, Channels and an
+address that does not exist. Each page is opened in light and in dark mode.
+A page fails the run when:
+
+- the server answers 500 or higher, or anything else than expected
+- the browser console shows an error, or a script throws
+- a script, a stylesheet, an image or a font does not load
+- a request leaves the app (it is stopped and counted)
+- a heading or a seeded text that belongs on the page is not visible
+- its text holds a contraction, an em dash or two sentences without a space
+  between them
+
+Run it with:
+
+```sh
+npx playwright install chromium   # once, and again after Playwright is updated
+./dev smoke
+```
+
+Playwright runs on your machine, not in a container, so this needs Node on
+the host. `./dev smoke` builds the frontend, fills a database of its own
+(`noongun_smoke`, created on the first run and emptied on every run) with
+`Database\Seeders\SmokeSeeder`, starts one more app container on
+`127.0.0.1:8090`, runs the suite and removes the container. The stack you
+work with and its database are not touched; PostgreSQL must be running.
+Set `NOONGUN_SMOKE_PORT` to use another port. Arguments go to Playwright, so
+`./dev smoke --project=light` runs one mode and `./dev smoke --ui` opens the
+Playwright interface.
+
+Afterwards:
+
+- `tests/Browser/screenshots/light` and `.../dark` hold a full-page
+  screenshot of every page. Look at them: the run cannot see a layout that is
+  merely ugly.
+- `tests/Browser/report` holds the Playwright report
+  (`npx playwright show-report tests/Browser/report`).
+- `tests/Browser/results` holds a trace for every test that failed.
+
+On GitHub the same three folders are the artifact `browser-smoke` of the run.
+
+The run cannot reach Facebook, LinkedIn or an LLM provider.
+`tests/Browser/smoke.env` points every platform address at a closed port on
+the machine itself, sets no key for drafting and runs queued jobs inside the
+request, so a call that should not happen fails where it is seen. The seeder
+refuses to run when that is not so, or when the database is not named
+`..._smoke`, and without its user nobody can sign in. The channels it makes
+hold a made-up token.
+
+The seeder makes one person (`smoke@example.com`), one workspace in
+`Africa/Johannesburg`, three channels (a Facebook Page, a LinkedIn profile and
+a Page that needs to be connected again), posts in every state, seven
+published posts with numbers, and one drawn image on a draft. Add a page to
+`tests/Browser/smoke.spec.ts`, and what it needs to `SmokeSeeder`.
 
 A second job of the same workflow audits the dependencies from the two lock
 files. It fails on any known advisory in a PHP package outside `require-dev`

@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "e5c41c42-9614-4ec0-ad8e-6142a6b9cbaa",
+  "version": 1,
+  "timestamp": "2026-11-28T16:27:51.260Z",
+  "payload": {
+    "title": "The never-broken rules are held by an Architecture test suite",
+    "context": "Issue #33: the seven rules in CLAUDE.md were held by memory and by scattered feature tests; rule 4 had no test at all.",
+    "rationale": "A rule that fails the suite when broken does not depend on a reviewer noticing. Each test was shown to fail by breaking its rule once.",
+    "alternatives": [],
+    "consequences": "tests/Architecture runs in the normal suite. A new model, table, secret column, vendor host or test directory fails until it is classified in a list with a reason. Source scans cannot see values built from parts."
+  },
+  "seq": 1
+}

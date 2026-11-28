@@ -5,6 +5,7 @@ import PeriodCounts from '@/components/insights/PeriodCounts.vue';
 import TextLink from '@/components/TextLink.vue';
 import { computed } from 'vue';
 import { formatNumber } from '@/lib/insights';
+import { voice } from '@/lib/voice';
 import { dashboard } from '@/routes';
 import { edit as brief } from '@/routes/brief';
 import { index as calendar } from '@/routes/calendar';
@@ -37,6 +38,11 @@ const props = defineProps<{
     setup: { key: SetupKey; done: boolean }[] | null;
     /** What the last week added up to. Null when nothing of it is measured. */
     insights: DashboardInsights | null;
+    /**
+     * Whole days since a post last ended as failed, null in days when none
+     * ever did. Null for someone who does not see posts.
+     */
+    misfire: { days: number | null } | null;
     can: { propose: boolean };
 }>();
 
@@ -169,6 +175,21 @@ const localTime = computed(() => {
                     <TextLink :href="proposeWeek()" data-test="propose-week"
                         >propose a week</TextLink
                     >.
+                </template>
+            </p>
+            <p
+                v-if="misfire"
+                class="mt-3 text-sm text-muted-foreground"
+                data-test="misfire"
+            >
+                <template v-if="misfire.days === null">
+                    {{ voice.noMisfire }}
+                </template>
+                <template v-else>
+                    {{ voice.misfireLabel }}:
+                    <span class="font-mono text-foreground">{{
+                        misfire.days
+                    }}</span>
                 </template>
             </p>
         </section>

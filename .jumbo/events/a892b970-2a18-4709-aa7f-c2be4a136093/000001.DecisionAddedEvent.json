@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "a892b970-2a18-4709-aa7f-c2be4a136093",
+  "version": 1,
+  "timestamp": "2026-11-28T16:22:06.051Z",
+  "payload": {
+    "title": "A misfire is a publishing round that ended as failed, recorded in posts.failed_at",
+    "context": "Issue #36: nothing kept the moment of failure once a post was sent again.",
+    "rationale": "One write point in finishPublishing() and one indexed read scoped by workspace.",
+    "alternatives": [],
+    "consequences": "Outcome unknown counts. A failure put right by the automatic retry does not. A deleted post loses its record. The backfill covers only posts failed when the migration runs."
+  },
+  "seq": 1
+}

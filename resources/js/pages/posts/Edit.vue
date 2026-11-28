@@ -30,6 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { usePostActions } from '@/composables/usePostActions';
 import { imageCount } from '@/lib/media';
 import { formatDateTime, problemList, useWorkspaceTimezone } from '@/lib/posts';
+import { atNoon, voice } from '@/lib/voice';
 import { index as channelsIndex } from '@/routes/channels';
 import {
     approve,
@@ -114,6 +115,8 @@ const props = defineProps<{
     channels: ChannelOption[];
     /** A planned time to start a new post with, on the workspace clock. */
     planned: string | null;
+    /** The next 12:00 on the workspace clock, for the choice of noon. */
+    noon: string;
     /** Where an image is uploaded to and what this instance takes. */
     uploads: UploadRules;
     /** How the texts that are on a platform did. Null before that. */
@@ -1374,12 +1377,27 @@ const locked = computed(() => {
                     <Label for="scheduled_at">
                         Planned time, {{ timezone }}
                     </Label>
-                    <Input
-                        id="scheduled_at"
-                        v-model="form.scheduled_at"
-                        type="datetime-local"
-                        class="font-mono"
-                    />
+                    <div class="flex flex-wrap gap-2">
+                        <Input
+                            id="scheduled_at"
+                            v-model="form.scheduled_at"
+                            type="datetime-local"
+                            class="min-w-0 flex-1 basis-52 font-mono"
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            data-test="planned-at-noon"
+                            @click="
+                                form.scheduled_at = atNoon(
+                                    form.scheduled_at,
+                                    noon,
+                                )
+                            "
+                        >
+                            {{ voice.atNoon }}
+                        </Button>
+                    </div>
                     <p class="text-sm text-muted-foreground">
                         Leave it empty to decide after approval. A post with a
                         planned time is scheduled the moment it is approved.
@@ -1403,12 +1421,23 @@ const locked = computed(() => {
                                 : 'Firing time'
                         }}, {{ timezone }}
                     </Label>
-                    <Input
-                        id="schedule_at"
-                        v-model="scheduleAt"
-                        type="datetime-local"
-                        class="font-mono"
-                    />
+                    <div class="flex flex-wrap gap-2">
+                        <Input
+                            id="schedule_at"
+                            v-model="scheduleAt"
+                            type="datetime-local"
+                            class="min-w-0 flex-1 basis-52 font-mono"
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            :disabled="busy !== null"
+                            data-test="schedule-at-noon"
+                            @click="scheduleAt = atNoon(scheduleAt, noon)"
+                        >
+                            {{ voice.atNoon }}
+                        </Button>
+                    </div>
                     <InputError :message="refused.scheduled_at" />
                     <div class="mt-1 grid gap-2">
                         <!-- Giving an approved post its time is what moves

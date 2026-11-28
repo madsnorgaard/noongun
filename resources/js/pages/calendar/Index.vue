@@ -229,7 +229,7 @@ function isPlan(entry: CalendarEntry): boolean {
                         <span v-else class="h-11"></span>
                     </div>
 
-                    <ul class="grid gap-1.5 px-2 pb-2">
+                    <ul class="grid grid-cols-1 gap-1.5 px-2 pb-2">
                         <li v-for="entry in day.posts" :key="entry.id">
                             <Link
                                 :href="show({ post: entry.id })"
