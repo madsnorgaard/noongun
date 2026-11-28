@@ -1,0 +1,292 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+
+const EMAIL = 'smoke@example.com';
+const PASSWORD = 'noongun-smoke';
+
+const ASSET_TYPES = new Set(['script', 'stylesheet', 'image', 'font', 'media']);
+
+let context: BrowserContext;
+let page: Page;
+let problems: string[] = [];
+let screenshots = '';
+let refusedOnPurpose = '';
+
+function watch(target: Page): void {
+    target.on('console', (message) => {
+        if (
+            message.type() === 'error' &&
+            message.location().url !== refusedOnPurpose
+        ) {
+            problems.push(`console error: ${message.text()}`);
+        }
+    });
+
+    target.on('pageerror', (error) => {
+        problems.push(`uncaught error: ${error.message}`);
+    });
+
+    target.on('requestfailed', (request) => {
+        problems.push(
+            `request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`,
+        );
+    });
+
+    target.on('response', (response) => {
+        const request = response.request();
+        const status = response.status();
+
+        if (status >= 500) {
+            problems.push(
+                `server error ${status}: ${request.method()} ${response.url()}`,
+            );
+        } else if (status >= 400 && ASSET_TYPES.has(request.resourceType())) {
+            problems.push(`asset answered ${status}: ${response.url()}`);
+        }
+    });
+}
+
+async function settle(): Promise<void> {
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#nprogress')).toHaveCount(0);
+}
+
+const COPY_RULES: [string, RegExp][] = [
+    ['an em dash', /\u2014/],
+    [
+        'a contraction',
+        /\b[A-Za-z]+(?:n['\u2019]t|['\u2019](?:re|ve|ll|d|m|s))\b/,
+    ],
+    ['a sentence that runs into the next', /[a-z]{2}[.!?][A-Z][a-z]/],
+];
+
+async function copyProblems(): Promise<string[]> {
+    const text = await page.locator('body').innerText();
+
+    return COPY_RULES.flatMap(([what, rule]) => {
+        const found = rule.exec(text);
+
+        return found
+            ? [
+                  `${what}: "${text.slice(Math.max(0, found.index - 30), found.index + 30)}"`,
+              ]
+            : [];
+    });
+}
+
+async function imagesAreDrawn(): Promise<void> {
+    for (const image of await page.locator('main img').all()) {
+        await image.scrollIntoViewIfNeeded();
+        await expect
+            .poll(() =>
+                image.evaluate(
+                    (element: HTMLImageElement) =>
+                        element.complete && element.naturalWidth > 0,
+                ),
+            )
+            .toBe(true);
+    }
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+async function open(address: string, expectedStatus = 200): Promise<void> {
+    refusedOnPurpose =
+        expectedStatus >= 400 ? new URL(address, page.url()).href : '';
+
+    const response = await page.goto(address);
+
+    expect(response?.status(), `status of ${address}`).toBe(expectedStatus);
+}
+
+async function seen(name: string, landmarks: Locator[]): Promise<void> {
+    for (const landmark of landmarks) {
+        await expect.soft(landmark).toBeVisible();
+    }
+
+    await settle();
+    await page.screenshot({
+        path: path.join(screenshots, `${name}.png`),
+        fullPage: true,
+    });
+
+    expect.soft(problems, `problems on ${name}`).toEqual([]);
+    expect.soft(await copyProblems(), `texts on ${name}`).toEqual([]);
+}
+
+test.beforeAll(async ({ browser }, testInfo) => {
+    const use = testInfo.project.use;
+    const origin = new URL(use.baseURL ?? '').origin;
+
+    screenshots = path.join(
+        testInfo.config.rootDir,
+        'screenshots',
+        testInfo.project.name,
+    );
+    mkdirSync(screenshots, { recursive: true });
+
+    context = await browser.newContext({
+        baseURL: use.baseURL,
+        colorScheme: use.colorScheme,
+        viewport: use.viewport,
+        locale: use.locale,
+        timezoneId: use.timezoneId,
+    });
+
+    await context.route('**/*', (route) => {
+        const address = route.request().url();
+
+        if (
+            address.startsWith(origin) ||
+            address.startsWith('data:') ||
+            address.startsWith('blob:')
+        ) {
+            return route.continue();
+        }
+
+        problems.push(`request that leaves the app: ${address}`);
+
+        return route.abort('blockedbyclient');
+    });
+
+    page = await context.newPage();
+    watch(page);
+
+    await open('/login');
+    await seen('01-sign-in', [page.getByRole('button', { name: 'Log in' })]);
+
+    await page.getByLabel('Email address').fill(EMAIL);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.waitForURL('**/dashboard');
+    await settle();
+
+    expect(problems, 'problems while signing in').toEqual([]);
+});
+
+test.beforeEach(() => {
+    problems = [];
+});
+
+test.afterAll(async () => {
+    await context?.close();
+});
+
+test('signing in through the form lands on the dashboard', async () => {
+    expect(new URL(page.url()).pathname).toBe('/dashboard');
+
+    await seen('02-dashboard', [
+        page.getByRole('heading', { level: 1, name: 'Signal Hill Coffee' }),
+        page.getByRole('navigation', { name: 'Main' }),
+    ]);
+});
+
+test('the queue lists the posts that wait', async () => {
+    await open('/queue');
+
+    await seen('03-queue', [
+        page.getByRole('heading', { level: 1, name: 'Queue' }),
+        page.getByText('A new lot from Limpopo arrived this morning.').first(),
+        page.getByText('Roasting day.').first(),
+        page.getByText('The cupping evening on Friday').first(),
+    ]);
+});
+
+test('the history shows published posts with their numbers', async () => {
+    await open('/queue?view=history');
+
+    await seen('04-history', [
+        page.getByRole('heading', { level: 1, name: 'Queue' }),
+        page
+            .getByText('Nomsa has been a regular since the first week.')
+            .first(),
+        page.getByText('Monday again. Coffee helps.').first(),
+    ]);
+});
+
+test('the calendar shows the planned week', async () => {
+    await open('/calendar');
+
+    await seen('05-calendar', [
+        page.getByRole('heading', { level: 1 }),
+        page.getByRole('navigation', { name: 'Main' }),
+    ]);
+
+    const entries = page.locator(
+        '[data-test^="entry-"]:not([data-test^="entry-images-"])',
+    );
+
+    expect.soft(await entries.count()).toBeGreaterThan(0);
+
+    for (const entry of await entries.all()) {
+        const outside = await entry.evaluate((element) => {
+            const day = element.closest('section')?.getBoundingClientRect();
+            const own = element.getBoundingClientRect();
+
+            return (
+                day === undefined ||
+                own.left < day.left ||
+                own.right > day.right
+            );
+        });
+
+        expect
+            .soft(
+                outside,
+                `${await entry.getAttribute('data-test')} is wider than its day`,
+            )
+            .toBe(false);
+    }
+});
+
+test('a draft opens in the editor with its image', async () => {
+    await open('/queue');
+    await page.locator('main a[href$="/posts/1"]').first().click();
+    await page.waitForURL('**/posts/1');
+    await settle();
+    await imagesAreDrawn();
+
+    await seen('06-editor', [
+        page.getByRole('heading', { level: 1 }),
+        page.locator('textarea').first(),
+        page
+            .getByAltText('Signal Hill at dusk, seen from the harbour.')
+            .first(),
+    ]);
+
+    await expect
+        .soft(page.locator('textarea').first())
+        .toHaveValue(/A new lot from Limpopo arrived this morning\./);
+});
+
+test('insights show how the published posts did', async () => {
+    await open('/insights');
+
+    await seen('07-insights', [
+        page.getByRole('heading', { level: 1, name: 'Insights' }),
+        page.getByRole('heading', { level: 2, name: 'Pillars' }),
+        page.getByText('People of the hill').first(),
+        page
+            .getByText('Nomsa has been a regular since the first week.')
+            .first(),
+    ]);
+});
+
+test('channels list the connected accounts', async () => {
+    await open('/channels');
+
+    await seen('08-channels', [
+        page.getByRole('heading', { level: 1, name: 'Channels' }),
+        page.getByText('Signal Hill Roastery').first(),
+        page.getByText('Thandi Mokoena').first(),
+    ]);
+});
+
+test('a page that does not exist answers 404', async () => {
+    await open('/no-such-page', 404);
+
+    await seen('09-not-found', [page.getByText('404').first()]);
+});

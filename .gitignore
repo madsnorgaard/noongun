@@ -46,6 +46,11 @@ GEMINI.md
 npm-debug.log
 /auth.json
 
+# Browser smoke run (see "Browser smoke run" in the README)
+/tests/Browser/results
+/tests/Browser/report
+/tests/Browser/screenshots
+
 # Editors
 .DS_Store
 /.fleet
