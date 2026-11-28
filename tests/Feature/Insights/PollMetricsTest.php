@@ -338,13 +338,15 @@ it('declares the metrics of Facebook, and which of them a Page without the insig
         ['settings' => [...$manager->settings('facebook'), 'app_id' => '1', 'app_secret' => 's']],
     ));
 
-    $withInsights = channelIn($this->workspace, ['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights']]);
+    $withInsights = channelIn($this->workspace, ['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content', 'read_insights']]);
+    $sharesOnly = channelIn($this->workspace, ['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
     $reader = $manager->metricsReader($this->channel);
 
     expect($reader)->not->toBeNull()
         ->and($reader->capabilities()->metrics)->toBe(Metric::cases())
         ->and($reader->metricsFor($this->channel))->toBe([Metric::Reactions, Metric::Comments, Metric::Shares])
         ->and($reader->metricsFor($withInsights))->toBe(Metric::cases())
+        ->and($reader->metricsFor($sharesOnly))->toBe([Metric::Shares])
         ->and($reader->metricCallsPerVariant())->toBe(2);
 });
 

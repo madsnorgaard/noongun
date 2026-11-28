@@ -23,9 +23,9 @@ final readonly class PerformanceSummary
      * @param  int  $posts  posts with a variant published in the period
      * @param  int  $channelPosts  those variants
      * @param  int  $measured  the variants that have any number and are old enough to be compared
-     * @param  int  $scored  those of them that have a number the comparable score counts
+     * @param  int  $scored  those of them that have every number the comparable score counts
      * @param  array<string, int>  $with  keyed by metric name: measured variants that have that number
-     * @param  float|null  $score  EngagementScore::comparable() of the totals
+     * @param  float|null  $score  the comparable scores of the scored variants added up
      */
     public function __construct(
         public ?int $id,

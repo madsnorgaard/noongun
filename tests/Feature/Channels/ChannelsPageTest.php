@@ -24,6 +24,32 @@ beforeEach(function () {
 });
 
 describe('list', function () {
+    it('tells a connected Page which permission it lacks for numbers, and only one the instance asks for', function () {
+        configureFacebook(['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content']]);
+
+        inWorkspace($this->workspace, function () {
+            Channel::factory()->create(['display_name' => 'Before', 'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
+            Channel::factory()->create(['display_name' => 'Connected again']);
+            Channel::factory()->needsReconnect()->create(['display_name' => 'Stopped', 'scopes' => ['pages_show_list']]);
+        });
+
+        $this->actingAs($this->owner)->get(route('channels.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            // read_insights is not asked for by this instance, so it is not held against a Page here.
+            ->where('channels.0.missing_permissions', [['name' => 'pages_read_user_content', 'metrics' => ['reactions', 'comments']]])
+            ->where('channels.0.status', 'active')
+            ->where('channels.1.missing_permissions', [])
+            // A Page that cannot publish has a louder problem: nothing is added to it.
+            ->where('channels.2.missing_permissions', [])
+            ->where('platforms.0.setup_steps.1', fn (string $step) => str_contains($step, 'pages_read_user_content')));
+
+        config(['noongun.insights.enabled' => false]);
+
+        $this->actingAs($this->owner)->get(route('channels.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('channels.0.missing_permissions', []));
+
+        Http::assertNothingSent();
+    });
+
     it('shows the channels of the workspace with status and expiry, and no tokens', function () {
         $this->travelTo('2026-11-24 09:00:00');
 
@@ -49,6 +75,7 @@ describe('list', function () {
                 'token_expires_at' => null,
                 'token_expired' => false,
                 'token_expires_soon' => false,
+                'missing_permissions' => [],
             ])
             ->where('channels.1.status', 'needs_reconnect')
             ->where('channels.2.token_expires_at', '2026-11-29T09:00:00+00:00')
@@ -59,7 +86,7 @@ describe('list', function () {
                 'name' => 'facebook',
                 'label' => 'Facebook',
                 'missing_settings' => [],
-                'setup_steps' => [],
+                'setup_steps' => ['Give the app these permissions: pages_show_list, pages_read_engagement, pages_manage_posts. They are the ones in FACEBOOK_SCOPES.'],
                 'redirect_uri' => 'https://noongun.test/auth/facebook/callback',
             ], [
                 'name' => 'linkedin',
@@ -97,7 +124,8 @@ describe('list', function () {
                 ->where('platforms.1.missing_settings', ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'])
                 // The setup card names the two products the LinkedIn app needs.
                 ->where('platforms.1.setup_steps.0', fn (string $step) => str_contains($step, 'Share on LinkedIn') && str_contains($step, 'Sign In with LinkedIn using OpenID Connect'))
-                ->where('platforms.0.setup_steps', [])
+                // The Facebook card lists the permissions the sign-in asks for.
+                ->where('platforms.0.setup_steps.0', fn (string $step) => str_contains($step, 'pages_manage_posts') && str_contains($step, 'FACEBOOK_SCOPES'))
                 ->where('platforms.1.redirect_uri', 'https://noongun.test/auth/linkedin/callback'));
 
         expect($response->getContent())->not->toContain(LINKEDIN_TEST_SECRET);

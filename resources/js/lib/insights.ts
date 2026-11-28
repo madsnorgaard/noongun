@@ -1,6 +1,7 @@
 import { formatDateTime } from '@/lib/posts';
 import type {
     MetricName,
+    MissingPermission,
     MissingReason,
     Pause,
     Reading,
@@ -106,7 +107,7 @@ export function missingReason(
         case 'platform':
             return `${platform} does not give this number.`;
         case 'permission':
-            return `Needs one more permission from ${platform}.`;
+            return `${platform} gives this number only with a permission this channel was connected without.`;
         case 'not_given':
             return `${platform} did not give this number for this post.`;
         default:
@@ -114,31 +115,88 @@ export function missingReason(
     }
 }
 
+/** Said where a score is missing although numbers were given. */
+export const noScore =
+    'No score: it takes reactions, comments and shares, and not all three were given.';
+
 /**
- * "Reach and clicks need one more permission from Facebook."
+ * The permissions of several channels as one list, each once, with the
+ * numbers that need it. It is asked for when any of the channels says so.
+ */
+export function mergedPermissions(
+    lists: MissingPermission[][],
+): MissingPermission[] {
+    const merged = new Map<string, MissingPermission>();
+
+    for (const permission of lists.flat()) {
+        const known = merged.get(permission.name);
+
+        merged.set(permission.name, {
+            ...permission,
+            metrics: [
+                ...new Set([...(known?.metrics ?? []), ...permission.metrics]),
+            ],
+            requested: (known?.requested ?? true) && permission.requested,
+        });
+    }
+
+    return [...merged.values()];
+}
+
+/**
+ * "Reactions and comments need the Facebook permission
+ * pages_read_user_content. Clicks and reach need the Facebook permission
+ * read_insights." The permission is named, so that it can be looked for.
  */
 export function permissionNote(
-    metrics: MetricName[],
+    permissions: MissingPermission[],
     platform: string,
 ): string | null {
-    if (metrics.length === 0) {
+    if (permissions.length === 0) {
         return null;
     }
 
-    const order: MetricName[] = [
-        'reach',
-        'clicks',
-        'reactions',
-        'comments',
-        'shares',
-    ];
-    const names = order
-        .filter((metric) => metrics.includes(metric))
-        .map((metric) => metricLabels[metric].toLowerCase());
+    return permissions
+        .map((permission) => {
+            const names = metricNames
+                .filter((metric) => permission.metrics.includes(metric))
+                .map((metric) => metricLabels[metric].toLowerCase());
 
-    return `${capitalised(sentenceList(names))} ${
-        names.length === 1 ? 'needs' : 'need'
-    } one more permission from ${platform}.`;
+            return `${capitalised(sentenceList(names))} ${
+                names.length === 1 ? 'needs' : 'need'
+            } the ${platform} permission ${permission.name}.`;
+        })
+        .join(' ');
+}
+
+/**
+ * What to do about permissions that are missing, for someone who can:
+ * connect again when the instance already asks for all of them, and set
+ * them up first when it does not. The channel has to be connected again
+ * either way: a permission is given at a connect and at no other time.
+ */
+export function permissionSteps(
+    permissions: MissingPermission[],
+    platform: string,
+    channel: string,
+): string | null {
+    if (permissions.length === 0) {
+        return null;
+    }
+
+    const toSetUp = permissions.filter((permission) => !permission.requested);
+    const it = permissions.length === 1 ? 'it' : 'them';
+
+    if (toSetUp.length === 0) {
+        return `Connect ${channel} again and allow ${it} in the ${platform} dialog. If ${platform} does not offer ${it} there, add ${it} to the app this instance connects to ${platform} with first.`;
+    }
+
+    const setting = toSetUp.find((permission) => permission.setting)?.setting;
+    const names = sentenceList(toSetUp.map((permission) => permission.name));
+
+    return `Add ${names} to the app this instance connects to ${platform} with${
+        setting ? ` and to ${setting}` : ''
+    }, restart, and then connect ${channel} again.`;
 }
 
 /**
@@ -162,6 +220,15 @@ export function pauseNote(
             return canSetUp
                 ? `${platform} did not accept the access of ${channel} for reading numbers. Noon Gun tries again${until ? ` after ${until}` : ''}. Connecting ${channel} again starts reading at once. Publishing is not affected.`
                 : `${platform} did not accept the access of ${channel} for reading numbers. Noon Gun tries again${until ? ` after ${until}` : ''}. An owner of this workspace can connect ${channel} again to start reading at once. Publishing is not affected.`;
+        case 'permission': {
+            const what = pause.permission
+                ? `the permission ${pause.permission}`
+                : 'a permission';
+
+            return canSetUp
+                ? `${platform} refused to give the numbers of ${channel} because ${what} is missing. Add it to the app this instance connects to ${platform} with, then connect ${channel} again: reading starts at once. Publishing is not affected.`
+                : `${platform} refused to give the numbers of ${channel} because ${what} is missing. An owner of this workspace can add it and connect ${channel} again. Publishing is not affected.`;
+        }
         case 'other':
             return `The last reading of ${channel} did not get through. Noon Gun tries again${until ? ` after ${until}` : ''}, by itself.`;
         default:
@@ -203,14 +270,16 @@ export const keptLabel = 'kept';
 /**
  * Whether connecting the channel again is the next step, so that the page
  * offers the way there to someone who can: the channel asks for it, the
- * platform did not accept its token for reading, or the platform said the
- * post is gone and a new connection makes Noon Gun ask once more.
+ * platform did not accept its token for reading or named a permission
+ * that is missing, or the platform said the post is gone and a new
+ * connection makes Noon Gun ask once more.
  */
 export function needsReconnect(variant: VariantInsights): boolean {
     return (
         variant.gone ||
         variant.state === 'gone' ||
         variant.pause?.kind === 'token' ||
+        variant.pause?.kind === 'permission' ||
         (variant.channel_status === 'needs_reconnect' &&
             (variant.stale || variant.state === 'blocked'))
     );
@@ -256,8 +325,8 @@ export function variantNote(
 
             if (variant.gone) {
                 return owner
-                    ? `These numbers are from ${checked}. ${platform} says the post is no longer there, so they are not updated. If it is still there, connect ${channel} again and Noon Gun asks once more.`
-                    : `These numbers are from ${checked}. ${platform} says the post is no longer there, so they are not updated. If it is still there, ask an owner of this workspace to connect ${channel} again.`;
+                    ? `These numbers are from ${checked}. The post is no longer on ${platform}, or cannot be loaded by Noon Gun, so they are not updated. If it is still there, connect ${channel} again and Noon Gun asks once more.`
+                    : `These numbers are from ${checked}. The post is no longer on ${platform}, or cannot be loaded by Noon Gun, so they are not updated. If it is still there, ask an owner of this workspace to connect ${channel} again.`;
             }
 
             if (!reading.enabled) {
@@ -286,6 +355,10 @@ export function variantNote(
 
             const expected = formatDateTime(next.toISOString(), timezone);
 
+            if (variant.not_shown) {
+                return `Not measured yet. At the last reading the post was not on ${platform}, or could not be loaded by Noon Gun. Noon Gun asks again around ${expected}, and stops asking if the answer stays the same.`;
+            }
+
             return variant.asked
                 ? `Not measured yet. ${platform} gave no numbers at the last reading. The next one is expected around ${expected}.`
                 : `Not measured yet. The first reading is expected around ${expected}.`;
@@ -312,8 +385,8 @@ export function variantNote(
 
         case 'gone':
             return owner
-                ? `Not measured. ${platform} says the post is no longer there, so Noon Gun stopped asking. If it is still there, connect ${channel} again and Noon Gun asks once more.`
-                : `Not measured. ${platform} says the post is no longer there, so Noon Gun stopped asking. If it is still there, ask an owner of this workspace to connect ${channel} again.`;
+                ? `Not measured. The post is no longer on ${platform}, or cannot be loaded by Noon Gun, so Noon Gun stopped asking. If it is still there, connect ${channel} again and Noon Gun asks once more.`
+                : `Not measured. The post is no longer on ${platform}, or cannot be loaded by Noon Gun, so Noon Gun stopped asking. If it is still there, ask an owner of this workspace to connect ${channel} again.`;
 
         case 'blocked':
             if (variant.channel_status !== 'needs_reconnect') {

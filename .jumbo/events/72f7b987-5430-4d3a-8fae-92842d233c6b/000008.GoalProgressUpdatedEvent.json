@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "72f7b987-5430-4d3a-8fae-92842d233c6b",
+  "version": 8,
+  "timestamp": "2026-11-27T22:03:17.215Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #23. Four drafts were written from an idea on the home server on 2026-11-26, all succeeded."
+  },
+  "seq": 8
+}

@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "a73bfe50-307e-4be6-b801-948b15063073",
+  "version": 1,
+  "timestamp": "2026-11-27T22:21:16.745Z",
+  "payload": {
+    "title": "Reactions and comments on Facebook need pages_read_user_content, requested by default and optional per Page",
+    "context": "Issue #30: on 2026-11-27 the real Graph API refused the totals of reactions and comments, and with them the whole read of a post, without this permission.",
+    "rationale": "Without it insights reads one number of five. Only totals are asked for and only counts are stored. The name lives in configuration as engagement_scope. A Page without it reads shares only, and publishing is never affected.",
+    "alternatives": [],
+    "consequences": "One more line in the consent dialog and one more item for App Review. Pages connected before must be connected again, and the pages say so. The default now differs from the three permissions in the brief."
+  },
+  "seq": 1
+}

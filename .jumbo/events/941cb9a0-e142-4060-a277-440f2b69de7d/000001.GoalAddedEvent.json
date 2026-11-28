@@ -1,0 +1,23 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "941cb9a0-e142-4060-a277-440f2b69de7d",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:11.574Z",
+  "payload": {
+    "title": "Noon Gun voice in the interface",
+    "objective": "Give the interface a small, dry voice drawn from the Cape Town noon gun, only where nothing is at stake, with a written rule for where it is allowed.",
+    "successCriteria": [
+      "A one-click 'At noon' schedule choice sets 12:00 in the workspace timezone",
+      "Empty queue, published history line, 404 page and a 'days since the last misfire' counter carry the voice",
+      "The automatic retry is called the second gun where it is shown",
+      "Errors that need action stay plain and state names are unchanged",
+      "docs hold the voice rule and every string follows the writing style (no contractions, short hyphens)",
+      "Workspace isolation holds for the misfire counter"
+    ],
+    "scopeIn": [],
+    "scopeOut": [],
+    "status": "defined",
+    "branch": "feat/36-voice"
+  },
+  "seq": 1
+}

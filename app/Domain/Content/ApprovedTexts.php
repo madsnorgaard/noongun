@@ -65,7 +65,9 @@ final class ApprovedTexts
      * without a pillar is not held to that.
      *
      * A text without numbers has no score and is never here: not measured
-     * is not the same as a score of 0. It does not count towards the
+     * is not the same as a score of 0. Neither has a text of which only
+     * some of the three numbers are known, as on a channel that reads
+     * shares alone. It does not count towards the
      * average either, and neither does a text that has not been out long
      * enough. While the channel has fewer than
      * EngagementScore::minMeasuredPosts() texts to compare, and when all

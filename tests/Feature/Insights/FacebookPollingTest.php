@@ -28,6 +28,7 @@ beforeEach(function () {
 
     $this->configure = fn (array $overrides = []) => configureFacebook([
         'insights_scope' => $shipped['insights_scope'],
+        'engagement_scope' => $shipped['engagement_scope'],
         'rate_limit_calls_per_day' => $shipped['rate_limit_calls_per_day'],
         'metrics' => $shipped['metrics'],
         ...$overrides,
@@ -40,7 +41,7 @@ beforeEach(function () {
     $this->channel = channelIn($this->workspace, [
         'external_id' => '100000000000001',
         'access_token' => POLLED_PAGE_TOKEN,
-        'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights'],
+        'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content', 'read_insights'],
     ]);
 
     $this->post = fn (string $postId, ?DateTimeInterface $publishedAt = null): PostVariant => publishedAs(
@@ -71,7 +72,7 @@ it('stores the five numbers of a post on a Page with the insights permission', f
 });
 
 it('stores three numbers and leaves reach and clicks empty on a Page without the permission', function () {
-    DB::table('channels')->where('id', $this->channel->id)->update(['scopes' => json_encode(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'])]);
+    DB::table('channels')->where('id', $this->channel->id)->update(['scopes' => json_encode(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content'])]);
     fakeGraphMetrics();
 
     runFetchMetrics($this->channel);
@@ -458,7 +459,7 @@ describe('reach and clicks a post already has', function () {
     });
 
     it('become "not given" only when the Page no longer lists the permission', function () {
-        DB::table('channels')->where('id', $this->channel->id)->update(['scopes' => json_encode(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'])]);
+        DB::table('channels')->where('id', $this->channel->id)->update(['scopes' => json_encode(['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content'])]);
 
         runFetchMetrics($this->channel);
 

@@ -310,9 +310,12 @@ final class Performance
     /**
      * The posts with a variant published from $from up to, not including,
      * $until that did best, counting those variants: highest comparable
-     * score (EngagementScore::comparable()) first, then the one published last, then the newest post. Only
-     * posts with a score are listed, a score of 0 included. The score of
-     * each entry is the comparable score.
+     * score (EngagementScore::comparable()) first, then the one published
+     * last, then the newest post. Only posts with a score are listed, a
+     * score of 0 included. The score of each entry is the sum of the
+     * comparable scores of its variants; a variant without reactions,
+     * comments and shares has none and adds nothing to it, while its
+     * numbers are still in the totals.
      *
      * With $channelId only the variants on that channel count. With
      * $settledBefore only variants published at or before that instant
@@ -346,7 +349,7 @@ final class Performance
             ->orderByRaw('max(post_variants.published_at) desc')
             ->orderByDesc('post_variants.post_id')
             ->limit($limit)
-            ->selectRaw('post_variants.post_id as post_id, count(*) as measured_variants, min(metric_snapshots.checked_at) as checked_at, '.self::SUMS)
+            ->selectRaw('post_variants.post_id as post_id, count(*) as measured_variants, min(metric_snapshots.checked_at) as checked_at, '.self::SUMS.', '.$score.' as comparable_score', $weights)
             ->toBase()
             ->get();
 
@@ -359,7 +362,7 @@ final class Performance
                 postId: (int) $row->post_id,
                 totals: $totals,
                 measuredVariants: (int) $row->measured_variants,
-                score: EngagementScore::comparable($totals),
+                score: is_numeric($row->comparable_score) ? round((float) $row->comparable_score, 4) : null,
                 checkedAt: is_string($row->checked_at) ? CarbonImmutable::parse($row->checked_at, 'UTC') : null,
             );
         }
@@ -375,7 +378,9 @@ final class Performance
         $settled = $settledBefore !== null ? CarbonImmutable::instance($settledBefore)->utc() : null;
 
         $counts = 'count(distinct post_variants.post_id) as posts, count(*) as channel_posts, count(metric_snapshots.id) as measured, '
-            .'count(*) filter (where coalesce(metric_snapshots.reactions, metric_snapshots.comments, metric_snapshots.shares) is not null) as scored';
+            .'count(*) filter (where '.EngagementScore::COMPARABLE_SQL.' is not null) as scored, '
+            .'sum('.EngagementScore::COMPARABLE_SQL.') as comparable_score';
+        $weights = [...EngagementScore::comparableBindings(), ...EngagementScore::comparableBindings()];
 
         foreach (Metric::cases() as $metric) {
             $counts .= ", count(metric_snapshots.{$metric->value}) as with_{$metric->value}";
@@ -401,7 +406,7 @@ final class Performance
         if ($byChannel) {
             $query->groupBy('post_variants.channel_id')
                 ->orderBy('post_variants.channel_id')
-                ->selectRaw('post_variants.channel_id as id, null as name, '.$counts.', '.self::SUMS);
+                ->selectRaw('post_variants.channel_id as id, null as name, '.$counts.', '.self::SUMS, $weights);
         } else {
             $query
                 ->join('posts', function (JoinClause $join): void {
@@ -414,7 +419,7 @@ final class Performance
                 })
                 ->groupBy('posts.pillar_id', 'pillars.name')
                 ->orderByRaw('pillars.name asc nulls last')
-                ->selectRaw('posts.pillar_id as id, pillars.name as name, '.$counts.', '.self::SUMS);
+                ->selectRaw('posts.pillar_id as id, pillars.name as name, '.$counts.', '.self::SUMS, $weights);
         }
 
         $summaries = [];
@@ -436,7 +441,7 @@ final class Performance
                 scored: (int) $row->scored,
                 totals: $totals,
                 with: $with,
-                score: EngagementScore::comparable($totals),
+                score: is_numeric($row->comparable_score) ? round((float) $row->comparable_score, 4) : null,
             );
         }
 

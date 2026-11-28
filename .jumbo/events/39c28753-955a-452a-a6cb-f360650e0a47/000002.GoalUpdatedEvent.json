@@ -1,0 +1,10 @@
+{
+  "type": "GoalUpdatedEvent",
+  "aggregateId": "39c28753-955a-452a-a6cb-f360650e0a47",
+  "version": 2,
+  "timestamp": "2026-11-27T22:03:26.646Z",
+  "payload": {
+    "title": "LinkedIn first real connect and publish (#31)"
+  },
+  "seq": 2
+}

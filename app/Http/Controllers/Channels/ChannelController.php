@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Channels;
 
 use App\Domain\Channels\ChannelManager;
+use App\Domain\Channels\ChannelStatus;
 use App\Domain\Channels\Contracts\DescribesSetup;
+use App\Domain\Channels\Contracts\Metric;
+use App\Domain\Channels\Contracts\MissingPermission;
 use App\Domain\Channels\Models\Channel;
+use App\Domain\Insights\InsightsConfig;
 use App\Domain\Workspaces\CurrentWorkspace;
 use App\Http\Controllers\Channels\Concerns\PresentsChannels;
 use App\Http\Controllers\Controller;
@@ -32,7 +36,10 @@ class ChannelController extends Controller
         $selectionOpen = $canManage && ! $selection->expired() && $selection->waiting()->isNotEmpty();
 
         return Inertia::render('channels/Index', [
-            'channels' => $channels->map($this->present(...))->all(),
+            'channels' => $channels->map(fn (Channel $channel): array => [
+                ...$this->present($channel),
+                'missing_permissions' => $this->missingPermissions($manager, $channel),
+            ])->all(),
             'selection_open' => $selectionOpen,
             // Shown once after a connect that went straight through or
             // connected nothing. While a choice is open, that page shows it.
@@ -55,6 +62,33 @@ class ChannelController extends Controller
                 'manage' => $canManage,
             ],
         ]);
+    }
+
+    /**
+     * The permissions a connected channel lacks for reading the numbers of
+     * its posts and that this instance asks for at a connect, so that the
+     * page can name them and say that the channel has to be connected
+     * again. A permission the instance does not ask for is a choice of its
+     * operator and is explained on the Insights page, not here. Empty when
+     * numbers are not read on this instance: nothing is missing then.
+     *
+     * @return list<array{name: string, metrics: list<string>}>
+     */
+    private function missingPermissions(ChannelManager $manager, Channel $channel): array
+    {
+        if ($channel->status !== ChannelStatus::Active || ! InsightsConfig::enabled()) {
+            return [];
+        }
+
+        $missing = array_filter(
+            $manager->metricsReader($channel)?->missingPermissions($channel) ?? [],
+            fn (MissingPermission $permission): bool => $permission->requested,
+        );
+
+        return array_values(array_map(fn (MissingPermission $permission): array => [
+            'name' => $permission->name,
+            'metrics' => array_map(fn (Metric $metric): string => $metric->value, $permission->metrics),
+        ], $missing));
     }
 
     /**

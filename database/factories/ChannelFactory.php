@@ -29,7 +29,7 @@ class ChannelFactory extends Factory
             'access_token' => 'test-access-'.Str::random(40),
             'refresh_token' => null,
             'token_expires_at' => null,
-            'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'],
+            'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content'],
             'status' => ChannelStatus::Active,
         ];
     }

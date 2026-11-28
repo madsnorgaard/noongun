@@ -113,6 +113,35 @@ function disconnect(): void {
     });
 }
 
+/**
+ * What a connected channel cannot read, by the name of the permission, and
+ * what to do. Publishing is not affected, so it is said calmly.
+ */
+function missingNumbers(channel: Channel): string | null {
+    const missing = channel.missing_permissions ?? [];
+
+    if (channel.status !== 'active' || missing.length === 0) {
+        return null;
+    }
+
+    const what = missing
+        .map(
+            (permission) =>
+                `${permission.name} (${permission.metrics.join(' and ')})`,
+        )
+        .join(' and ');
+    const it = missing.length === 1 ? 'it' : 'them';
+
+    return `This channel publishes as it should. It was connected without the permission ${what}, so Noon Gun cannot read those numbers of its posts. Connect it again and allow ${it} in the ${channel.platform_label} dialog. If the dialog does not offer ${it}, add ${it} to the ${channel.platform_label} app of this instance first.`;
+}
+
+function canAddPermissions(channel: Channel): boolean {
+    return (
+        channel.status === 'active' &&
+        (channel.missing_permissions ?? []).length > 0
+    );
+}
+
 function access(channel: Channel): string {
     if (channel.status === 'disconnected') {
         return 'Access removed';
@@ -314,6 +343,13 @@ function access(channel: Channel): string {
                     >
                         The access ends soon. Connect again to renew it.
                     </p>
+                    <p
+                        v-if="missingNumbers(channel)"
+                        class="max-w-[72ch] text-sm text-muted-foreground"
+                        :data-test="`missing-permissions-${channel.id}`"
+                    >
+                        {{ missingNumbers(channel) }}
+                    </p>
                 </div>
 
                 <dl class="grid shrink-0 gap-0.5 text-sm sm:w-44">
@@ -338,11 +374,15 @@ function access(channel: Channel): string {
                             canConnect(channel.platform) &&
                             (channel.status !== 'active' ||
                                 channel.token_expired ||
-                                channel.token_expires_soon)
+                                channel.token_expires_soon ||
+                                canAddPermissions(channel))
                         "
                         size="sm"
                         :variant="
-                            channel.status === 'disconnected'
+                            channel.status === 'disconnected' ||
+                            (canAddPermissions(channel) &&
+                                !channel.token_expired &&
+                                !channel.token_expires_soon)
                                 ? 'outline'
                                 : 'default'
                         "

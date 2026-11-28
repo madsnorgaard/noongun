@@ -109,6 +109,19 @@ class ChannelException extends RuntimeException
     }
 
     /**
+     * The permission the platform named as missing when it refused the
+     * call, when the adapter put it in the context as `missing_permission`.
+     * Null when the platform named none. Only a name made of letters,
+     * digits, dots and underscores is given back.
+     */
+    public function missingPermission(): ?string
+    {
+        $name = $this->context['missing_permission'] ?? null;
+
+        return is_string($name) && preg_match('/\A[A-Za-z0-9_.]{1,64}\z/', $name) === 1 ? $name : null;
+    }
+
+    /**
      * Picked up by Laravel's exception handler and added to the log entry.
      *
      * @return array<string, mixed>

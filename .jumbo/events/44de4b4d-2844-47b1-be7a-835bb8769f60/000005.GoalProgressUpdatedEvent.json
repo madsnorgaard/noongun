@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "44de4b4d-2844-47b1-be7a-835bb8769f60",
+  "version": 5,
+  "timestamp": "2026-11-27T22:03:37.453Z",
+  "payload": {
+    "taskDescription": "Being built on fix/30-insights-permissions by one agent, with the real answers of 2026-11-27 as the facts."
+  },
+  "seq": 5
+}

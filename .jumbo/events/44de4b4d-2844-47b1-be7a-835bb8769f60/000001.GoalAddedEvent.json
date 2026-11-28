@@ -1,0 +1,24 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "44de4b4d-2844-47b1-be7a-835bb8769f60",
+  "version": 1,
+  "timestamp": "2026-11-27T22:03:26.936Z",
+  "payload": {
+    "title": "Insights permissions and unreadable posts (#30)",
+    "objective": "Reading how posts did works on a real Page: reactions and comments depend on the permission Facebook asks for, and one post Facebook cannot load never stops the reading of the Page.",
+    "successCriteria": [
+      "A Page without pages_read_user_content reads shares only and says which permission the other numbers need",
+      "The permission is part of the default scopes and of the setup guide, and an existing channel is told to connect again",
+      "A deleted post counts as gone for that post and the others are still read",
+      "Fixtures hold the answers recorded from the real Graph API on 2026-11-27",
+      "A real reading is stored on the home server after the fix"
+    ],
+    "scopeIn": [],
+    "scopeOut": [],
+    "status": "defined",
+    "prerequisiteGoals": [
+      "6bb5e2a3-9379-46ac-9ffa-8e227172935f"
+    ]
+  },
+  "seq": 1
+}

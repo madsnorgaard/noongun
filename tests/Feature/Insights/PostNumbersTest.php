@@ -110,14 +110,14 @@ describe('a post that is not measured yet', function () {
         $waiting = publishedVariant($this->workspace, $this->page, now()->subMinutes(30));
         $measured = publishedVariant($this->workspace, $this->page, now()->subHours(3));
         $old = publishedVariant($this->workspace, $this->page, now()->subDays(30));
-        snapshotFor($measured, ['reactions' => 2]);
-        snapshotFor($old, ['reactions' => 2], now()->subDays(20));
+        snapshotFor($measured, ['reactions' => 2, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($old, ['reactions' => 2, 'comments' => 0, 'shares' => 0], now()->subDays(20));
 
         expect(($this->numbersOf)($waiting->post_id)['variants'][0]['pause'])->toBeNull();
 
         ChannelPolling::pause($this->page->id, 600);
 
-        $other = ['kind' => 'other', 'until' => '2026-11-26T10:10:00+00:00'];
+        $other = ['kind' => 'other', 'until' => '2026-11-26T10:10:00+00:00', 'permission' => null];
 
         expect(($this->numbersOf)($waiting->post_id)['variants'][0])->toMatchArray(['state' => 'pending', 'pause' => $other])
             ->and(($this->numbersOf)($measured->post_id)['variants'][0]['pause'])->toBe($other)
@@ -131,12 +131,17 @@ describe('a post that is not measured yet', function () {
 
         ChannelPolling::pause($this->page->id, 1800, ChannelPolling::PAUSE_RATE_LIMIT);
 
-        expect($pause())->toBe(['kind' => 'rate_limit', 'until' => '2026-11-26T10:30:00+00:00']);
+        expect($pause())->toBe(['kind' => 'rate_limit', 'until' => '2026-11-26T10:30:00+00:00', 'permission' => null]);
 
         ChannelPolling::resume($this->page->id);
         ChannelPolling::pauseUntilConnectedAgain($this->page->id, 21600);
 
-        expect($pause())->toBe(['kind' => 'token', 'until' => '2026-11-26T16:00:00+00:00']);
+        expect($pause())->toBe(['kind' => 'token', 'until' => '2026-11-26T16:00:00+00:00', 'permission' => null]);
+
+        // Facebook named the permission that is missing: the page can name it too.
+        ChannelPolling::pauseForPermission($this->page->id, 21600, 'pages_read_user_content');
+
+        expect($pause())->toBe(['kind' => 'permission', 'until' => '2026-11-26T16:00:00+00:00', 'permission' => 'pages_read_user_content']);
 
         ChannelPolling::connectedAgain($this->page->id);
 
@@ -145,7 +150,7 @@ describe('a post that is not measured yet', function () {
         // A pause that cannot be read is still a pause, and no more is claimed of it.
         Cache::put("noongun:insights:pause:{$this->page->id}", 'not a time', 600);
 
-        expect($pause())->toBe(['kind' => 'unknown', 'until' => null]);
+        expect($pause())->toBe(['kind' => 'unknown', 'until' => null, 'permission' => null]);
     });
 });
 
@@ -254,10 +259,10 @@ describe('a post that is measured', function () {
 
     it('says that measuring stopped once the post is older than the cadence reaches', function () {
         $old = publishedVariant($this->workspace, $this->page, now()->subDays(30));
-        snapshotFor($old, ['reactions' => 40], now()->subDays(9));
+        snapshotFor($old, ['reactions' => 40, 'comments' => 0, 'shares' => 0], now()->subDays(9));
 
         $justInside = publishedVariant($this->workspace, $this->page, now()->subDays(21)->addMinute());
-        snapshotFor($justInside, ['reactions' => 1], now()->subDay());
+        snapshotFor($justInside, ['reactions' => 1, 'comments' => 0, 'shares' => 0], now()->subDay());
 
         expect(($this->numbersOf)($old->post_id)['variants'][0])->toMatchArray([
             'state' => 'measured',
@@ -271,7 +276,7 @@ describe('a post that is measured', function () {
     it('says that the numbers are stale while the channel has to be connected again', function (string $status) {
         $channel = channelIn($this->workspace, ['status' => $status]);
         $variant = publishedVariant($this->workspace, $channel, now()->subDays(2));
-        snapshotFor($variant, ['reactions' => 7], now()->subDay());
+        snapshotFor($variant, ['reactions' => 7, 'comments' => 0, 'shares' => 0], now()->subDay());
 
         expect(($this->numbersOf)($variant->post_id)['variants'][0])->toMatchArray([
             'state' => 'measured',
@@ -352,8 +357,8 @@ describe('a post that will not be measured', function () {
     it('does not count clicks in the score, so that a channel with more numbers does not score higher', function () {
         $withClicks = publishedVariant($this->workspace, $this->page, now()->subHours(3));
         $without = publishedVariant($this->workspace, $this->page, now()->subHours(3));
-        snapshotFor($withClicks, ['reactions' => 5, 'comments' => 1, 'clicks' => 400, 'reach' => 900]);
-        snapshotFor($without, ['reactions' => 5, 'comments' => 1]);
+        snapshotFor($withClicks, ['reactions' => 5, 'comments' => 1, 'shares' => 0, 'clicks' => 400, 'reach' => 900]);
+        snapshotFor($without, ['reactions' => 5, 'comments' => 1, 'shares' => 0]);
 
         expect(($this->numbersOf)($withClicks->post_id)['variants'][0]['score'])->toBe(7)
             ->and(($this->numbersOf)($without->post_id)['variants'][0]['score'])->toBe(7)
@@ -379,7 +384,7 @@ describe('a post that will not be measured', function () {
         $gone = publishedVariant($this->workspace, $this->page, now()->subHours(5));
         $goneWithNumbers = publishedVariant($this->workspace, $this->page, now()->subHours(5));
         $goneAndOld = publishedVariant($this->workspace, $this->page, now()->subDays(30));
-        snapshotFor($goneWithNumbers, ['reactions' => 4], now()->subHours(4));
+        snapshotFor($goneWithNumbers, ['reactions' => 4, 'comments' => 0, 'shares' => 0], now()->subHours(4));
 
         DB::table('post_variants')->where('id', $almost->id)->update(['metrics_gone_count' => 2, 'metrics_checked_at' => now()->subMinutes(30)]);
         DB::table('post_variants')->whereIn('id', [$gone->id, $goneWithNumbers->id, $goneAndOld->id])->update(['metrics_gone_count' => 3, 'metrics_checked_at' => now()->subMinutes(30)]);
@@ -400,7 +405,7 @@ describe('a post that will not be measured', function () {
 
         $unmeasured = publishedVariant($this->workspace, $this->page, now()->subHour());
         $measured = publishedVariant($this->workspace, $this->page, now()->subHour());
-        snapshotFor($measured, ['reactions' => 3]);
+        snapshotFor($measured, ['reactions' => 3, 'comments' => 0, 'shares' => 0]);
 
         expect(($this->numbersOf)($unmeasured->post_id)['variants'][0])->toMatchArray(['state' => 'off', 'next_reading_at' => null])
             ->and(($this->numbersOf)($measured->post_id)['variants'][0])->toMatchArray(['state' => 'measured', 'score' => 3])
@@ -417,8 +422,8 @@ describe('a post on several channels', function () {
         $onSecond = alsoPublishedOn($this->workspace, $onPage, $second);
         alsoPublishedOn($this->workspace, $onPage, $profile);
 
-        snapshotFor($onPage, ['reactions' => 5, 'comments' => 1, 'reach' => 300], now()->subHours(2));
-        snapshotFor($onSecond, ['reactions' => 2, 'shares' => 1, 'reach' => 80], now()->subHour());
+        snapshotFor($onPage, ['reactions' => 5, 'comments' => 1, 'shares' => 0, 'reach' => 300], now()->subHours(2));
+        snapshotFor($onSecond, ['reactions' => 2, 'comments' => 0, 'shares' => 1, 'reach' => 80], now()->subHour());
 
         $numbers = ($this->numbersOf)($onPage->post_id);
 
@@ -463,7 +468,7 @@ describe('who sees the numbers of which post', function () {
 
     it('shows them to a viewer', function () {
         $variant = publishedVariant($this->workspace, $this->page, now()->subHour());
-        snapshotFor($variant, ['reactions' => 3]);
+        snapshotFor($variant, ['reactions' => 3, 'comments' => 0, 'shares' => 0]);
 
         $this->actingAs(userWithRole($this->workspace, Role::Viewer))
             ->get(route('posts.show', $variant->post_id))
@@ -476,7 +481,7 @@ describe('who sees the numbers of which post', function () {
     it('answers 404 for a post of another workspace, and never mixes in its numbers', function () {
         $other = Workspace::factory()->create();
         $foreign = publishedVariant($other, null, now()->subHour());
-        snapshotFor($foreign, ['reactions' => 99]);
+        snapshotFor($foreign, ['reactions' => 99, 'comments' => 0, 'shares' => 0]);
 
         $own = publishedVariant($this->workspace, $this->page, now()->subHour());
 
@@ -492,11 +497,11 @@ describe('the history of the queue', function () {
         $measured = publishedVariant($this->workspace, $this->page, now()->subHours(3));
         $waiting = publishedVariant($this->workspace, $this->page, now()->subMinutes(3));
         $rejected = postInState($this->workspace, PostState::Rejected, [$this->page]);
-        snapshotFor($measured, ['reactions' => 8, 'comments' => 2]);
+        snapshotFor($measured, ['reactions' => 8, 'comments' => 2, 'shares' => 0]);
 
         $other = Workspace::factory()->create();
         $foreign = publishedVariant($other, null, now()->subHour());
-        snapshotFor($foreign, ['reactions' => 99]);
+        snapshotFor($foreign, ['reactions' => 99, 'comments' => 0, 'shares' => 0]);
 
         $history = $this->actingAs(userWithRole($this->workspace, Role::Viewer))
             ->get(route('queue.index', ['view' => 'history']))
@@ -527,11 +532,11 @@ describe('the history of the queue', function () {
             return $count;
         };
 
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHour()), ['reactions' => 1]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHour()), ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
         $withOne = $queries();
 
         foreach (range(1, 30) as $index) {
-            snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours($index)), ['reactions' => $index]);
+            snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours($index)), ['reactions' => $index, 'comments' => 0, 'shares' => 0]);
         }
 
         expect($queries())->toBe($withOne);

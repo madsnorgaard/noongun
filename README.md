@@ -891,16 +891,57 @@ for one post.
 
 | Number | Where it comes from | Needs |
 |---|---|---|
-| Reactions | The total of all reactions on the post. | Nothing more than a connected Page. |
-| Comments | The total of all comments on the post, replies included. | Nothing more. |
-| Shares | How often the post was shared. | Nothing more. |
-| Clicks | The post insight `post_clicks`: clicks anywhere on the post. | `read_insights` |
-| Reach | The post insight `post_total_media_view_unique`: how many people saw the post. | `read_insights` |
+| Shares | How often the post was shared. | Nothing more than a connected Page. |
+| Reactions | The total of all reactions on the post. | `pages_read_user_content`, asked for by default |
+| Comments | The total of all comments on the post, replies included. | `pages_read_user_content`, asked for by default |
+| Clicks | The post insight `post_clicks`: clicks anywhere on the post. | `read_insights`, not asked for by default |
+| Reach | The post insight `post_total_media_view_unique`: how many people saw the post. | `read_insights`, not asked for by default |
 
-Only totals are asked for, never who reacted or commented. The posts of a
-channel are read together, at most 25 posts in one run, and Meta counts
-each post as one call against the rate limit of the Page (two with reach and
-clicks).
+Only totals are asked for, never who reacted or commented and never what a
+comment says. The posts of a channel are read together, at most 25 posts in
+one run, and Meta counts each post as one call against the rate limit of the
+Page (two with reach and clicks).
+
+Neither permission is needed to connect a Page or to publish. A Page that
+was not given one publishes as before and lacks the numbers that need it,
+and a missing permission for numbers is never a reason for **Needs
+reconnecting**. The pages name the permission that is missing.
+
+### Reactions and comments: `pages_read_user_content`
+
+Facebook refuses to give the totals of reactions and comments of a Page post
+without `pages_read_user_content`, and it refuses the whole read, shares
+included, when they are asked for without it. We met this on the real Graph
+API on 2026-11-27; see that entry in `docs/platform-notes/meta.md`. So:
+
+- Noon Gun asks for the permission by default (`FACEBOOK_SCOPES`). The Meta
+  app must have it: add `pages_read_user_content` to the use case **Manage
+  everything on your Page**.
+- A Page that holds it gives reactions, comments and shares.
+- A Page that does not hold it is asked for shares only. Its posts are shown
+  with their shares, have no score and are not ranked: see "The score" under
+  "Where the numbers are shown".
+
+The permission lets the app read what people wrote on the Page. Noon Gun
+does not ask for that: it asks for the two totals with `limit(0)`, and
+stores counts only. If you do not want the app to hold the permission, take
+it out of `FACEBOOK_SCOPES` and out of the Meta app. Everything else works,
+with shares as the only number of a post.
+
+**A Page that was connected before this permission was asked for** does not
+have it. A permission is given when a Page is connected and at no other
+time, so:
+
+1. Add `pages_read_user_content` to the use case in the Meta app.
+2. If `.env` sets `FACEBOOK_SCOPES`, add `pages_read_user_content` to it and
+   restart with `docker compose up -d`. Without that line the default
+   already has it.
+3. Open **Channels**. The Page says that it was connected without the
+   permission. Choose **Connect again** and allow it in the Facebook dialog.
+   The Page keeps publishing while you do this.
+
+From the next reading on, reactions and comments are filled for posts that
+are younger than three weeks.
 
 Meta gives reach and clicks only for Pages with 100 or more likes, updates
 reach about once a day, and renames these metrics from time to time. When it
@@ -911,14 +952,15 @@ of a post" says that a name is no longer accepted.
 ### Getting reach and clicks: `read_insights`
 
 A Page as it is connected by default gives reactions, comments and shares.
-Reach and clicks stay empty until the Page has one more permission:
+Reach and clicks stay empty until the Page has one more permission, which
+Noon Gun does not ask for unless you add it:
 
 1. In the Meta app at developers.facebook.com, add the permission
    `read_insights` to the use case **Manage everything on your Page**.
 2. Add it to the permissions Noon Gun asks for, in `.env`:
 
    ```
-   FACEBOOK_SCOPES=pages_show_list,pages_read_engagement,pages_manage_posts,read_insights
+   FACEBOOK_SCOPES=pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,read_insights
    ```
 
    If `FACEBOOK_SCOPES` already has other entries, such as
@@ -935,6 +977,11 @@ fetched.
 `read_insights` is optional in every respect: a Page that is connected
 without it, or that loses it later, publishes as before and only lacks these
 two numbers. It is never a reason for "connect again".
+
+What Facebook answers for the insights of a post without `read_insights` is
+not a refusal but an empty list; we saw that on 2026-11-27. Noon Gun does
+not ask for insights without the permission, and an empty list is "no number
+given": it is never stored as zero and never replaces a number a post has.
 
 ### What to know when operating it
 
@@ -955,6 +1002,14 @@ two numbers. It is never a reason for "connect again".
   connected again is decided by publishing and by the token check (see
   "Checking tokens"), never by a reading. Connecting the Page again, or a
   token check that finds the token good, ends the pause at once.
+- **A read that Facebook refuses for a permission it names** is said as
+  that: the log line "Reading the metrics of a channel was refused because a
+  permission is missing" and the pages name the permission. Reading for that
+  Page is paused for six hours at a time until the permission is added and
+  the Page is connected again. The Page keeps publishing. This happens only
+  when Facebook disagrees with what Noon Gun has recorded about the Page,
+  because a Page that is recorded without a permission is not asked for the
+  numbers that need it.
 - **A number a post has is not lost when Facebook stops giving it.** When
   Meta renames a metric, or the permission is removed on Facebook, the
   insights of a post come back empty. Reach and clicks then keep their last
@@ -963,6 +1018,12 @@ two numbers. It is never a reason for "connect again".
   when the token check has recorded that the permission is gone.
 - **One post that Facebook will not show** does not stop the others. It gets
   no numbers and moves to the back of the line.
+- **One post that Facebook cannot load** is about that post, also when it is
+  the only post of the Page. Facebook answers a deleted post with error 10,
+  "Object does not exist, cannot be loaded due to missing permission ...",
+  which reads like a problem with the Page and is not one. Noon Gun counts
+  it as "the post is gone" (see below). Only when the Page does not hold the
+  permission that this answer names is it treated as a missing permission.
 - **Posts from before insights existed** are read once: a published post that
   was never read is read a single time when it is up to
   `NOONGUN_INSIGHTS_BACKFILL_DAYS` old (365), after the posts that are due
@@ -976,10 +1037,11 @@ two numbers. It is never a reason for "connect again".
   reading for each channel waits in it.
 - A reading is only stored when a number changed, so the table grows with
   what happens to a post, not with how often it is read.
-- The answers of Meta that this is built on were read in its documentation,
-  not yet recorded from a real Page. `scripts/spike/facebook/` holds a script
-  that prints them for one post; `docs/platform-notes/meta.md` lists what is
-  still assumed.
+- Some of the answers of Meta that this is built on were recorded from a
+  real Page on 2026-11-27, and the rest were read in its documentation.
+  `tests/Fixtures/facebook/insights/README.md` says which is which,
+  `scripts/spike/facebook/` holds a script that prints them for one post, and
+  `docs/platform-notes/meta.md` lists what is still assumed.
 
 ### Where the numbers are shown
 
@@ -1008,10 +1070,19 @@ How to read them:
   averages. A column that would hold only dashes is not shown, and the page
   says which numbers are missing.
 - **The score** on these pages is reactions x 1 + comments x 2 + shares x 3,
-  with the weights from `NOONGUN_INSIGHTS_WEIGHT_*`. These are the numbers
-  every measured channel gives, and the same score drafting ranks its
-  examples by. Clicks are shown and not counted: a Page with `read_insights`
-  would otherwise outrank one without it for the same post.
+  with the weights from `NOONGUN_INSIGHTS_WEIGHT_*`. It is the same score
+  drafting ranks its examples by. Clicks are shown and not counted: a Page
+  with `read_insights` would otherwise outrank one without it for the same
+  post.
+- **A post has a score only when all three numbers were read.** A Page
+  without `pages_read_user_content` reads shares alone. Its posts are shown
+  with their shares, get no score, are not among the top posts or in the
+  pillar averages, and are never called the best: shares alone do not say
+  which post did best, and next to posts with every number they would all
+  look poor. The channel table says so and names the permission, and
+  drafting takes the examples for that channel by recency. A post that was
+  read while the permission was missing and is too old to be read again
+  stays without a score.
 - **Reach is never added up.** It counts people, and the same person sees
   several posts and follows several Pages. Reach is shown for one post on one
   channel, or as the average for one post.
@@ -1047,11 +1118,15 @@ How to read them:
   or that it went out too long ago to be read at all.
 - A channel that needs to be connected again keeps its last numbers, and the
   pages say that they are not updated until it is connected.
-- A post that Facebook reported as gone `NOONGUN_INSIGHTS_GONE_AFTER` times
-  says so and keeps the numbers it had. Connecting the Page again makes Noon
-  Gun ask once more.
-- A Page without `read_insights` has no clicks and no reach, and the pages say
-  once that these two need one more permission, which is optional.
+- A post that Facebook reported as gone, or could not load,
+  `NOONGUN_INSIGHTS_GONE_AFTER` times says that it is no longer on Facebook,
+  or cannot be loaded by Noon Gun, and keeps the numbers it had. Before that
+  number is reached the post says that it could not be loaded at the last
+  reading. Connecting the Page again makes Noon Gun ask once more.
+- A Page that lacks a permission for some of its numbers says which
+  permission, by its name, on the post, on **Insights** and, when the
+  instance asks for that permission, on **Channels** with **Connect again**
+  next to it. Publishing is not affected, and the pages say so.
 - With `NOONGUN_INSIGHTS_ENABLED=false` the pages say that insights are turned
   off and still show what was read before.
 
@@ -1342,7 +1417,7 @@ it there.
 | `REDIS_HOST` | `redis` | Redis host. |
 | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | empty | Credentials of the Meta app this instance connects Pages with. |
 | `FACEBOOK_GRAPH_VERSION` | `v27.0` | Graph API version used for every Facebook call. |
-| `FACEBOOK_SCOPES` | `pages_show_list,pages_read_engagement,pages_manage_posts` | Permissions requested when a Page is connected, comma separated. A Page must be granted all of them, except `read_insights`, which only adds the reach and clicks of posts (see "Insights"). |
+| `FACEBOOK_SCOPES` | `pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content` | Permissions requested when a Page is connected, comma separated. A Page must be granted all of them, except the two that only numbers need: `pages_read_user_content` (reactions and comments; without it shares only) and `read_insights` (reach and clicks; not in the default). See "Insights". |
 | `FACEBOOK_METRIC_CLICKS`, `FACEBOOK_METRIC_REACH` | `post_clicks`, `post_total_media_view_unique` | Names of the post insights that are read as clicks and reach. Change them when Meta renames a metric. An empty name means the number is not asked for. |
 | `FACEBOOK_GRAPH_URL`, `FACEBOOK_DIALOG_URL` | `https://graph.facebook.com`, `https://www.facebook.com` | Base addresses of the Graph API and the login dialog. Change only for testing. |
 | `FACEBOOK_MEDIA_TYPES` | `image/jpeg,image/png` | Image types a Page post may carry, comma separated. Empty turns images off for Facebook. |
@@ -1449,7 +1524,11 @@ short version:
 
 1. Create the app at developers.facebook.com with the use case **Manage
    everything on your Page** and add the permissions listed in
-   `FACEBOOK_SCOPES`.
+   `FACEBOOK_SCOPES`: by default `pages_show_list`, `pages_read_engagement`,
+   `pages_manage_posts` and `pages_read_user_content`. The last one is only
+   for counting the reactions and comments of posts and can be left out; see
+   "Reactions and comments" under "Insights". The Channels page lists the
+   permissions this instance asks for.
 2. In the app, under **Facebook Login for Business > Settings** (or **Facebook
    Login > Settings**), add this address to **Valid OAuth Redirect URIs**:
 
@@ -1501,7 +1580,7 @@ these causes:
   restart with `docker compose up -d` and connect again:
 
   ```
-  FACEBOOK_SCOPES=pages_show_list,pages_read_engagement,pages_manage_posts,business_management
+  FACEBOOK_SCOPES=pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,business_management
   ```
 
   The Facebook dialog then has an extra step, **Choose the Businesses**. The
@@ -1533,8 +1612,9 @@ the check runs in the `horizon` container on the `insights` queue.
 
 A check asks the platform about the token (`debug_token` for a Facebook Page,
 token introspection for a LinkedIn profile) and records the permissions and
-the expiry it reports. That is how a Page that gained or lost `read_insights`
-starts or stops getting reach and clicks.
+the expiry it reports. That is how a Page that lost `read_insights` or
+`pages_read_user_content` on Facebook stops being asked for the numbers that
+need it, instead of having its reads refused.
 
 A channel is marked **Needs reconnecting** only when the platform says so in
 so many words: the token is not valid, it has expired, or a permission that

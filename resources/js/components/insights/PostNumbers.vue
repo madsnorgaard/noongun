@@ -6,10 +6,12 @@ import TextLink from '@/components/TextLink.vue';
 import {
     hiddenNote,
     keptNote,
+    mergedPermissions,
     metricLabels,
     metricsShown,
     missingReason,
     needsReconnect,
+    noScore,
     permissionNote,
     reachNotAdded,
     scoreFormula,
@@ -19,7 +21,7 @@ import {
 import { formatDateTime, useWorkspaceTimezone } from '@/lib/posts';
 import { index as channels } from '@/routes/channels';
 import { index as insightsPage } from '@/routes/insights';
-import type { MetricName, PostInsights, Reading } from '@/types/insights';
+import type { PostInsights, Reading } from '@/types/insights';
 
 /**
  * How a published post did, on the post page: one row for each channel it
@@ -71,24 +73,36 @@ const notes = computed(() =>
 );
 
 // Said once for the post, not for each channel: which numbers a channel
-// could give with one more permission.
+// could give with a permission it was connected without, by its name.
 const permission = computed(() => {
     const wanting = props.insights.variants.filter(
-        (variant) => variant.needs_permission.length > 0,
+        (variant) => variant.missing_permissions.length > 0,
     );
 
     if (wanting.length === 0) {
         return null;
     }
 
-    const metrics = [
-        ...new Set(wanting.flatMap((variant) => variant.needs_permission)),
-    ] as MetricName[];
     const platforms = [
         ...new Set(wanting.map((variant) => variant.platform_label)),
     ];
+    const channels = [
+        ...new Set(wanting.map((variant) => variant.channel_name)),
+    ];
 
-    return permissionNote(metrics, sentenceList(platforms));
+    return `${permissionNote(
+        mergedPermissions(
+            wanting.map((variant) => variant.missing_permissions),
+        ),
+        sentenceList(platforms),
+    )} ${sentenceList(channels)} ${
+        channels.length === 1 ? 'was' : 'were'
+    } connected without ${
+        wanting.some((variant) => variant.missing_permissions.length > 1) ||
+        wanting.length > 1
+            ? 'them'
+            : 'it'
+    }, and publishing is not affected.`;
 });
 
 const withHistory = computed(() =>
@@ -188,7 +202,7 @@ const historyShown = computed(() =>
                                 <MetricValue
                                     :value="variant.score"
                                     :digits="2"
-                                    reason="No number that the score counts was given."
+                                    :reason="noScore"
                                 />
                             </td>
                         </template>
@@ -249,7 +263,7 @@ const historyShown = computed(() =>
                             <MetricValue
                                 :value="insights.total.score"
                                 :digits="2"
-                                reason="No number that the score counts was given."
+                                :reason="noScore"
                             />
                         </td>
                     </tr>
@@ -274,7 +288,8 @@ const historyShown = computed(() =>
             </li>
             <li v-if="measured.length">
                 Score = {{ scoreFormula(reading.weights) }}. Clicks and reach
-                are not counted, because not every channel gives them.
+                are not counted, because not every channel gives them. A post
+                has a score only when all three numbers were given.
                 <template
                     v-if="
                         several &&
@@ -287,15 +302,15 @@ const historyShown = computed(() =>
                 </template>
             </li>
             <li v-if="permission" data-test="numbers-permission">
-                {{ permission }} It is optional.
+                {{ permission }}
                 <TextLink
                     v-if="reading.can_set_up"
                     :href="`${insightsPage.url()}#more-numbers`"
                 >
-                    How to add it
+                    What to do
                 </TextLink>
                 <template v-else>
-                    An owner of this workspace can add it.
+                    An owner of this workspace can change that.
                 </template>
             </li>
             <li v-else-if="hidden && measured.length">{{ hidden }}</li>

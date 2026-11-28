@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "79e6b6c9-8b09-46ae-9732-286893b72def",
+  "version": 1,
+  "timestamp": "2026-11-27T22:21:17.340Z",
+  "payload": {
+    "title": "A read refused for a named permission is its own kind of failure",
+    "context": "Issue #30: a refused read was reported as a dead connection and told the owner to connect again.",
+    "rationale": "The token is good. The failure names the permission, pauses reading for the channel with a reason of its own, and never marks the channel, because a read must not stop publishing. Adapters report missing permissions through ReadsMetrics::missingPermissions().",
+    "alternatives": [],
+    "consequences": "Connecting again ends the pause. Every metrics adapter implements one more method."
+  },
+  "seq": 1
+}

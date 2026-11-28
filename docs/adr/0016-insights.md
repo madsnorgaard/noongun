@@ -1,6 +1,9 @@
 # 0016 - Insights: the metrics contract, polling and the engagement score
 
-Date: 2026-11-26. Status: accepted.
+Date: 2026-11-26. Status: accepted. Changed on 2026-11-27 after the first reads
+of the real Graph API (issue #30): see "Added after the first real reads" at
+the end of the decision. Where a sentence above that section was contradicted
+by what the API answered, it was corrected in place and says so.
 
 ## Context
 
@@ -14,9 +17,12 @@ the interface.
 What shapes the design, from `docs/platform-notes/meta.md` (2026-11-26) and
 ADR 0007:
 
-- Facebook gives reactions, comments and shares of a Page post with the
-  permissions every connected Page has. Reach and clicks are post insights
-  and need `read_insights`, which Noon Gun does not request today. The metric
+- Facebook gives the shares of a Page post with the permissions every
+  connected Page has. Reactions and comments need `pages_read_user_content`.
+  (Corrected on 2026-11-27: this record first said that all three came with
+  the permissions every Page has, which the documentation left open and the
+  real API refused.) Reach and clicks are post insights and need
+  `read_insights`, which Noon Gun does not request by default. The metric
   names of insights were replaced in 2025 and will change again.
 - Facebook counts every post id as one call against a limit that is per Page
   token, also when ids are combined in one request.
@@ -38,6 +44,9 @@ interface ReadsMetrics
 {
     /** @return list<Metric> */
     public function metricsFor(Channel $channel): array;
+
+    /** @return list<MissingPermission> */
+    public function missingPermissions(Channel $channel): array;
 
     public function metricCallsPerVariant(): int;
 
@@ -75,8 +84,12 @@ for a failure, and one that cannot tell the two apart leaves the variant out.
 What the caller does with it is under "Polling".
 
 `metricsFor()` says what the token of one channel can read. The capabilities
-say what the platform has; a Page connected without `read_insights` has
-fewer. The difference is what a page shows as "needs one more permission".
+say what the platform has; a Page connected without `read_insights` or
+without `pages_read_user_content` has fewer. `missingPermissions()` says why:
+each permission the channel lacks, by the name the platform gives it, with
+the metrics that need it and whether the instance asks for it at a connect.
+The pages name the permission from that; they do not say that "one more
+permission" is needed.
 
 ### Null is not zero
 
@@ -131,7 +144,9 @@ next run tries again. The queue never retries the job. In particular a
 "connect again" answer to a metrics call does not mark the channel: a missing
 permission for insights must never stop a channel from publishing. Whether a
 token is still good is decided by publishing and the token check
-(`noongun:check-channel-tokens`, see "Added after review").
+(`noongun:check-channel-tokens`, see "Added after review"). A refusal for a
+permission the platform names is a failure of its own kind, see "Added after
+the first real reads".
 
 The payload is two ids. No token is in it or in a log line.
 
@@ -145,7 +160,8 @@ in a row that a post is gone. At `NOONGUN_INSIGHTS_GONE_AFTER` (default 3)
 `DueVariants` leaves the variant out, so it costs no more calls. More than one
 answer is needed because platforms give the same answer for a deleted post
 and for one the token cannot see at the moment; Facebook says so in the text
-of its error. A reading sets the count back to zero, and so does connecting
+of its error. (What Facebook really answers for a deleted post was seen on
+2026-11-27 and is not what was assumed here; it is counted the same way.) A reading sets the count back to zero, and so does connecting
 the channel again, which is how a wrong conclusion is undone. The snapshots
 the variant has are kept. Why a count and not a date: the question the job
 asks is "how sure", and one column answers it; a page that wants to say "no
@@ -234,6 +250,83 @@ can be connected in several workspaces, each row would spend its own 20
 percent of one limit; the counter must then be keyed by platform and
 account id.
 
+### Added after the first real reads (2026-11-27, issue #30)
+
+The facts are in `docs/platform-notes/meta.md` under that date. What they
+changed:
+
+**Reactions and comments depend on a permission.** Facebook refuses the
+totals of reactions and comments without `pages_read_user_content`, and
+refuses the whole read of a post when they are asked for without it. The
+name is the setting `engagement_scope`, next to `insights_scope`, and the
+fields of the read are split in the settings accordingly. A channel without
+the permission is asked for shares only and `metricsFor()` lists shares
+only. It is in the default of `FACEBOOK_SCOPES`, because an instance that
+reads numbers at all would otherwise read one of five. It is optional for a
+Page exactly as `read_insights` is: a Page without it connects, is not
+marked by the token check and publishes.
+
+Why it is asked for by default although it lets an app read what people
+wrote on a Page: Noon Gun asks for totals with `limit(0)` and stores
+counts, so no word of a comment is read or kept, and the operator can take
+the permission out. The cost is one more line on the consent screen and, in
+Phase 3, one more permission in App Review, where it may have to become
+opt-in.
+
+**No ranking on shares alone.** A post has a comparable score only when
+reactions, comments and shares were all given
+(`EngagementScore::comparable()`, `COMPARABLE_SQL`). Before, a number that
+was not given counted as nothing, which was harmless while every measured
+post of a channel had all three. With a channel that reads shares alone it
+would have called a post the best of the channel for one share, and next to
+posts with every number it would have ranked such posts last and pulled the
+average down, so that ordinary posts looked like they did well. Decided at
+the level of a row and not of a channel, because a channel gains the
+permission later and its older posts are never read again: they stay
+without a score instead of competing with three numbers missing. What
+follows from the one rule:
+
+- such a post is shown with its shares, has no score, is not in the top
+  posts or the pillar averages and is never "best post";
+- it does not count towards `NOONGUN_INSIGHTS_MIN_MEASURED_POSTS`, so a
+  channel that reads shares alone never has enough posts to be ranked, and
+  drafting takes its examples for that channel by recency;
+- a total score is the sum of the scores of the variants that have one, not
+  a score of the summed numbers, which would have let the shares of an
+  unscored variant in;
+- the channel table of the Insights page says that the posts of such a
+  channel are not ranked and names the permission.
+
+The full score (`EngagementScore::of()`, with clicks) is unchanged. It is
+not used for ranking by any page or by drafting.
+
+**A refusal that names a permission is said as that.** When Facebook
+answers "requires the '<name>' permission", the failure of the read carries
+the name (`ChannelException::missingPermission()`) and does not ask for a
+reconnect. The job pauses reading with the kind `permission` and the name,
+for as long as a pause for a token, and the pause ends when the channel is
+connected again. The log line and the pages name the permission and say to
+add it and to connect again. The channel is not marked, as before. Since a
+channel without a recorded permission is not asked for what needs it, this
+only happens when the platform and the stored scopes disagree.
+
+**One post the platform cannot load is that post.** Facebook answers a
+deleted post with error 10, "Object does not exist, cannot be loaded due to
+missing permission or reviewable feature ...", which names
+`pages_read_engagement`. That is the code of a permission error, and with a
+channel that had one post to read it was taken for a failure of the channel.
+It is now `MetricReading::gone()` for that post, counted as above, also when
+it is the only post of the call. The same words would describe a token that
+lacks the permission, so the adapter checks the one thing it knows: when the
+stored scopes of the channel do not hold the permission the message names,
+it is a missing permission instead. A page says of such a post that it is no
+longer on Facebook, or cannot be loaded by Noon Gun.
+
+**An empty insights answer is no number.** Without `read_insights` Facebook
+answers the insights of a post with an empty list, not with a refusal. That
+was the documented case and the code already read it as "not given"; it is
+now a recorded fixture and a test.
+
 ### Publishing comes first
 
 - Reading counts its own calls for each channel and uses at most
@@ -285,7 +378,8 @@ The examples a draft request carries lean towards the posts that did well:
 `Content\ApprovedTexts::best()` ranks the approved texts of one channel by
 the comparable score and gives those above the average of that channel in a
 recent window. The comparable score (`EngagementScore::COMPARABLE_SQL`) is
-reactions, comments and shares with the same weights, and never clicks or
+reactions, comments and shares with the same weights, only for a post that
+has all three (see "Added after the first real reads"), and never clicks or
 reach: a channel can gain or lose `read_insights`, and posts older than the
 cadence are frozen, so a score with clicks would rank posts by when the
 permission was added. A post is compared only after
@@ -299,6 +393,13 @@ post. Null is not zero there either: a text
 without numbers is not ranked and does not count towards the average. No
 number is sent to a provider, only whether a text did well.
 
+### What needs `pages_read_user_content`
+
+Reactions and comments on Facebook. Without it both are null, shares are
+still read, and the posts of the channel are not ranked. It is requested by
+default. A Page that was connected before it was requested gets it by being
+connected again, and the Channels page says so for each such Page.
+
 ### What needs `read_insights`
 
 Reach and clicks on Facebook. Without it both are null and everything else
@@ -309,16 +410,18 @@ more thing to explain on the consent screen and, in Phase 3, in App Review.
 
 When it is configured it is still optional for each Page. The adapter asks
 for it in the dialog, but a Page that was not granted it connects all the
-same, and the token check does not mark a Page that lacks it. Every other
-configured permission stays required. Otherwise the step above would have
+same, and the token check does not mark a Page that lacks it. The same holds
+for `pages_read_user_content`. Every other configured permission stays
+required. Otherwise the step above would have
 refused or stopped Pages for the sake of two numbers, against the rule that
 metrics never get in the way of publishing.
 
 ### How Facebook is read
 
 One request to the batch endpoint for every 25 posts: for each post a read of
-the post (reactions, comments with replies, shares) and, with
-`read_insights`, a read of its insights (clicks, reach). Meta counts each
+the post (shares, and with `pages_read_user_content` reactions and comments
+with replies) and, with `read_insights`, a read of its insights (clicks,
+reach). Meta counts each
 read as a call, so `metricCallsPerVariant()` is 2. `ids=` is not used: it is
 not documented, and the batch endpoint gives the same single round trip with
 the token in the form body. What each answer of a read means, and which of
@@ -349,6 +452,8 @@ shown as not measured.
 - The numbers of a post are as old as its last reading: up to an hour on the
   first day, up to a day later, and frozen after three weeks.
 - A change that happens and reverts between two readings is not seen.
+- A channel without the permission for reactions and comments shows shares
+  and ranks nothing. Posts read in that state stay unranked for good.
 - A post that was deleted on the platform keeps its last numbers and is read
   three more times. A post that is reported as gone by mistake three times
   in a row is not read again until the channel is connected again.

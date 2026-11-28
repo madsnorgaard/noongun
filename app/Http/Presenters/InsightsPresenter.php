@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Channels\ChannelManager;
 use App\Domain\Channels\ChannelStatus;
 use App\Domain\Channels\Contracts\Metric;
+use App\Domain\Channels\Contracts\MissingPermission;
 use App\Domain\Channels\Models\Channel;
 use App\Domain\Content\Models\Post;
 use App\Domain\Content\Models\PostVariant;
@@ -33,8 +34,9 @@ use Illuminate\Support\Str;
  *   several Pages. It is never added up over posts or channels; it goes out
  *   for one post on one channel, or as an average.
  * - "Score" is the comparable score (EngagementScore::comparable()):
- *   reactions, comments and shares, which every measured channel has.
- *   Clicks are shown and not counted.
+ *   reactions, comments and shares. Clicks are shown and not counted. A
+ *   post without all three has no score, and a channel that cannot read
+ *   all three is said not to be compared, with the permission it lacks.
  * - Comparisons leave out posts that are too young to have collected their
  *   reactions, and make no claim about a best post or pillar from fewer
  *   posts than the configured minimum.
@@ -70,11 +72,11 @@ final class InsightsPresenter
      * are emptied at the start of every answer: a controller, and with it
      * this presenter, can outlive a request.
      *
-     * @var array<int, array{platform: list<Metric>, channel: list<Metric>}>
+     * @var array<int, array{platform: list<Metric>, channel: list<Metric>, missing: list<MissingPermission>}>
      */
     private array $channelMetrics = [];
 
-    /** @var array<int, array{kind: string, until: string|null}|null> */
+    /** @var array<int, array{kind: string, until: string|null, permission: string|null}|null> */
     private array $pauses = [];
 
     public function __construct(
@@ -281,12 +283,14 @@ final class InsightsPresenter
      * Why reading is paused for a channel, or null when it is not, as
      * ChannelPolling::pauseOf() tells it: "rate_limit" (the platform asked
      * for a wait), "token" (it did not accept the token for reading; a new
-     * connection or a good token check ends it sooner) or "other" (a
-     * reading did not get through), with the time reading starts again by
-     * itself. "unknown" is only left for a pause whose time cannot be
-     * read: the pages then say what is true of every pause.
+     * connection or a good token check ends it sooner), "permission" (it
+     * refused the read and named the permission that is missing, which is
+     * given as well) or "other" (a reading did not get through), with the
+     * time reading starts again by itself. "unknown" is only left for a
+     * pause whose time cannot be read: the pages then say what is true of
+     * every pause.
      *
-     * @return array{kind: string, until: string|null}|null
+     * @return array{kind: string, until: string|null, permission: string|null}|null
      */
     private function pauseOf(Channel $channel): ?array
     {
@@ -298,8 +302,8 @@ final class InsightsPresenter
 
         return $this->pauses[$channel->id] = match (true) {
             $pause === null => null,
-            $pause['until'] === null => ['kind' => 'unknown', 'until' => null],
-            default => ['kind' => $pause['kind'], 'until' => $pause['until']->toIso8601String()],
+            $pause['until'] === null => ['kind' => 'unknown', 'until' => null, 'permission' => null],
+            default => ['kind' => $pause['kind'], 'until' => $pause['until']->toIso8601String(), 'permission' => $pause['permission'] ?? null],
         };
     }
 
@@ -332,7 +336,7 @@ final class InsightsPresenter
     private function variant(PostVariant $variant, ?MetricSnapshot $snapshot, ?array $history, CarbonImmutable $now): array
     {
         $channel = $variant->channel;
-        $metrics = $channel !== null ? $this->metricsOf($channel) : ['platform' => [], 'channel' => []];
+        $metrics = $channel !== null ? $this->metricsOf($channel) : ['platform' => [], 'channel' => [], 'missing' => []];
         $status = $channel !== null ? $channel->status : ChannelStatus::Disconnected;
         $publishedAt = $variant->published_at;
         $stopped = $publishedAt === null || $publishedAt->lessThanOrEqualTo($now->subHours(InsightsConfig::stopAfterHours()));
@@ -406,12 +410,17 @@ final class InsightsPresenter
             'stale' => $snapshot !== null && ! $stopped && ! $read,
             // Young enough to be read, and the platform says the post is gone.
             'gone' => ! $stopped && $read && $gone,
+            // The last answer about this post was that the platform could
+            // not show it. Not yet often enough to stop asking.
+            'not_shown' => ! $gone && $variant->metrics_gone_count > 0,
             // Set when a reading is expected and reading is paused for the channel.
             'pause' => $waiting && $channel !== null && InsightsConfig::enabled() ? $this->pauseOf($channel) : null,
             // Numbers the platform has and the token of this channel may not read.
             'needs_permission' => in_array($state, ['measured', 'pending'], true)
                 ? $this->names(array_udiff($metrics['platform'], $metrics['channel'], fn (Metric $a, Metric $b): int => $a->value <=> $b->value))
                 : [],
+            // The same by permission, so that a page can name it.
+            'missing_permissions' => in_array($state, ['measured', 'pending'], true) ? $this->permissions($metrics['missing']) : [],
             'history' => $history === null ? null : array_map(fn (MetricSnapshot $row): array => [
                 'captured_at' => $row->captured_at->toIso8601String(),
                 'checked_at' => $row->checked_at->toIso8601String(),
@@ -483,7 +492,8 @@ final class InsightsPresenter
             'numbers' => $totals->toArray(),
             // The numbers that hold one the platform stopped giving.
             'kept' => array_values(array_filter(array_keys($kept), fn (string $metric): bool => $sums[$metric] !== null)),
-            'score' => EngagementScore::comparable($totals),
+            // The scores of the channels that have one, added up.
+            'score' => EngagementScore::sum(array_map(fn (MetricSnapshot $snapshot): ?float => EngagementScore::comparable($snapshot->reading()), $measured)),
             'measured' => count($measured),
             'published' => $published,
             // The oldest of the readings: the total is at least this fresh.
@@ -523,7 +533,7 @@ final class InsightsPresenter
             'measured' => array_sum(array_map(fn (PerformanceSummary $pillar): int => $pillar->measured, $pillars)),
             'numbers' => $totals->toArray(),
             'with' => $with,
-            'score' => EngagementScore::comparable($totals),
+            'score' => EngagementScore::sum(array_map(fn (PerformanceSummary $pillar): ?float => $pillar->score, $pillars)),
         ];
     }
 
@@ -678,6 +688,11 @@ final class InsightsPresenter
                 'gives_numbers' => $metrics['platform'] !== [],
                 'metrics' => $this->names($metrics['channel']),
                 'needs_permission' => $this->names(array_udiff($metrics['platform'], $metrics['channel'], fn (Metric $a, Metric $b): int => $a->value <=> $b->value)),
+                // The same by permission, so that the page can name it.
+                'missing_permissions' => $channel->status === ChannelStatus::Active ? $this->permissions($metrics['missing']) : [],
+                // False for a channel that cannot read every number the
+                // score counts: its posts have no score and are not ranked.
+                'compared' => array_diff($this->names(EngagementScore::comparableMetrics()), $this->names($metrics['channel'])) === [],
                 // Why reading is paused, for a channel that would be read.
                 'pause' => $read ? $this->pauseOf($channel) : null,
                 ...$this->summary($summary ?? $empty),
@@ -688,10 +703,11 @@ final class InsightsPresenter
     }
 
     /**
-     * What the platform of a channel can give, and what the token of this
-     * channel may read of it. Both empty for a platform without numbers.
+     * What the platform of a channel can give, what the token of this
+     * channel may read of it, and the permissions it lacks for the rest.
+     * All empty for a platform without numbers.
      *
-     * @return array{platform: list<Metric>, channel: list<Metric>}
+     * @return array{platform: list<Metric>, channel: list<Metric>, missing: list<MissingPermission>}
      */
     private function metricsOf(Channel $channel): array
     {
@@ -702,7 +718,7 @@ final class InsightsPresenter
         $reader = $this->channels->metricsReader($channel);
 
         if ($reader === null) {
-            return $this->channelMetrics[$channel->id] = ['platform' => [], 'channel' => []];
+            return $this->channelMetrics[$channel->id] = ['platform' => [], 'channel' => [], 'missing' => []];
         }
 
         $platform = $reader->capabilities()->metrics;
@@ -710,7 +726,22 @@ final class InsightsPresenter
         return $this->channelMetrics[$channel->id] = [
             'platform' => $platform,
             'channel' => array_values(array_filter($reader->metricsFor($channel), fn (Metric $metric): bool => in_array($metric, $platform, true))),
+            'missing' => $reader->missingPermissions($channel),
         ];
+    }
+
+    /**
+     * @param  list<MissingPermission>  $missing
+     * @return list<array{name: string, metrics: list<string>, requested: bool, setting: string|null}>
+     */
+    private function permissions(array $missing): array
+    {
+        return array_map(fn (MissingPermission $permission): array => [
+            'name' => $permission->name,
+            'metrics' => $this->names($permission->metrics),
+            'requested' => $permission->requested,
+            'setting' => $permission->setting,
+        ], $missing);
     }
 
     /**

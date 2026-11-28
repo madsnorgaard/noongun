@@ -29,8 +29,16 @@ use App\Domain\Channels\Contracts\MetricReading;
  * Clicks need a permission a channel can gain or lose, and a post is not
  * read any more after the last step of the cadence. So of two posts of one
  * channel one can have clicks and the other never will, and a score with
- * clicks would rank by when the permission was added. The three numbers
- * that are left are the ones every measured post of a channel has.
+ * clicks would rank by when the permission was added.
+ *
+ * A post has a comparable score only when all three numbers were given.
+ * Reactions and comments need a permission as well, and a channel without
+ * it reads shares alone. A score made of shares alone is not the same
+ * measure: it would rank such a post below every post with full numbers,
+ * and would call a post the best of its channel for one share. So a post
+ * with fewer than the three numbers is shown and not ranked, and does not
+ * count towards the posts a channel needs before any is said to have done
+ * well.
  *
  * Two more things make a ranking fair, and are settings here: a post is
  * compared only when it has been out for minAgeHours(), because a post of
@@ -53,11 +61,11 @@ final class EngagementScore
     private const COMPARABLE = [Metric::Reactions, Metric::Comments, Metric::Shares];
 
     /**
-     * The comparable score over the columns of metric_snapshots: null when
-     * none of the three numbers was given. It takes three weights as
+     * The comparable score over the columns of metric_snapshots: null
+     * unless all three numbers were given. It takes three weights as
      * bindings, see comparableBindings().
      */
-    public const COMPARABLE_SQL = '(case when coalesce(metric_snapshots.reactions, metric_snapshots.comments, metric_snapshots.shares) is null then null'
+    public const COMPARABLE_SQL = '(case when metric_snapshots.reactions is null or metric_snapshots.comments is null or metric_snapshots.shares is null then null'
         .' else round(coalesce(metric_snapshots.reactions, 0) * ?::numeric + coalesce(metric_snapshots.comments, 0) * ?::numeric'
         .' + coalesce(metric_snapshots.shares, 0) * ?::numeric, 4) end)';
 
@@ -91,22 +99,56 @@ final class EngagementScore
     }
 
     /**
-     * The comparable score of one set of numbers: what COMPARABLE_SQL gives
-     * for the same row.
+     * The comparable score of the numbers of one variant: what
+     * COMPARABLE_SQL gives for the same row. Null unless reactions,
+     * comments and shares were all given. It is not offered for totals:
+     * a sum over several variants hides which of them had every number,
+     * so a total score is the sum of the scores (sum()).
      */
-    public static function comparable(MetricReading|MetricTotals $numbers): ?float
+    public static function comparable(MetricReading $numbers): ?float
     {
-        $score = null;
+        $score = 0.0;
 
         foreach (self::COMPARABLE as $metric) {
             $value = $numbers->get($metric);
 
-            if ($value !== null) {
-                $score = ($score ?? 0.0) + $value * InsightsConfig::weight($metric);
+            if ($value === null) {
+                return null;
+            }
+
+            $score += $value * InsightsConfig::weight($metric);
+        }
+
+        return round($score, 4);
+    }
+
+    /**
+     * Scores added up, leaving out the ones that are missing. Null when
+     * none is there: no score is not a score of 0.
+     *
+     * @param  iterable<float|null>  $scores
+     */
+    public static function sum(iterable $scores): ?float
+    {
+        $sum = null;
+
+        foreach ($scores as $score) {
+            if ($score !== null) {
+                $sum = ($sum ?? 0.0) + $score;
             }
         }
 
-        return $score === null ? null : round($score, 4);
+        return $sum === null ? null : round($sum, 4);
+    }
+
+    /**
+     * The numbers a post needs, all of them, to be compared with others.
+     *
+     * @return list<Metric>
+     */
+    public static function comparableMetrics(): array
+    {
+        return self::COMPARABLE;
     }
 
     /**

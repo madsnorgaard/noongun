@@ -1,0 +1,14 @@
+{
+  "type": "GuidelineAddedEvent",
+  "aggregateId": "134aee83-8ab7-403d-ba9c-f2ab89711090",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:12.538Z",
+  "payload": {
+    "category": "communication",
+    "title": "The voice goes only where nothing is at stake",
+    "description": "Noon gun wording is allowed in empty states, history lines, the 404 page and optional labels. Errors, warnings, approval, publishing controls and state names stay plain. No contractions, no emoji, short hyphens.",
+    "rationale": "A joke on a failure or on the approve button costs trust; a dry line on an empty queue costs nothing.",
+    "examples": []
+  },
+  "seq": 1
+}

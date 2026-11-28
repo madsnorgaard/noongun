@@ -52,10 +52,10 @@ describe('the readings of several variants over time', function () {
         $second = publishedVariant($this->workspace, $this->page);
         $unmeasured = publishedVariant($this->workspace, $this->page);
 
-        snapshotFor($first, ['reactions' => 1], now()->subHours(3));
-        snapshotFor($first, ['reactions' => 1], now()->subHours(2));
-        snapshotFor($first, ['reactions' => 4], now()->subHour());
-        snapshotFor($second, ['reactions' => 0]);
+        snapshotFor($first, ['reactions' => 1, 'comments' => 0, 'shares' => 0], now()->subHours(3));
+        snapshotFor($first, ['reactions' => 1, 'comments' => 0, 'shares' => 0], now()->subHours(2));
+        snapshotFor($first, ['reactions' => 4, 'comments' => 0, 'shares' => 0], now()->subHour());
+        snapshotFor($second, ['reactions' => 0, 'comments' => 0, 'shares' => 0]);
 
         [$histories, $queries] = ($this->counted)(fn () => $this->performance->histories([$first->id, $second->id, $unmeasured->id]));
 
@@ -69,7 +69,7 @@ describe('the readings of several variants over time', function () {
     it('never gives the rows of another workspace', function () {
         $other = Workspace::factory()->create();
         $foreign = publishedVariant($other);
-        snapshotFor($foreign, ['reactions' => 9]);
+        snapshotFor($foreign, ['reactions' => 9, 'comments' => 0, 'shares' => 0]);
 
         expect(inWorkspace($this->workspace, fn () => $this->performance->histories([$foreign->id])))->toBe([]);
     });
@@ -120,10 +120,10 @@ describe('the summary of each pillar', function () {
         $loose = publishedVariant($this->workspace, $this->page, now()->subDay());
 
         foreach ([$onPage, $onSecond, $onThird, $single] as $variant) {
-            snapshotFor($variant, ['reactions' => 10]);
+            snapshotFor($variant, ['reactions' => 10, 'comments' => 0, 'shares' => 0]);
         }
 
-        snapshotFor($loose, ['reactions' => 1]);
+        snapshotFor($loose, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
 
         $rows = fn (?int $channelId = null) => array_map(
             fn (PerformanceSummary $summary) => [$summary->name, $summary->posts, $summary->channelPosts, $summary->measured, $summary->totals->reactions, $summary->averageScore()],
@@ -144,9 +144,9 @@ describe('the summary of each pillar', function () {
     it('counts a post that is too young as published and not as measured', function () {
         $pillar = pillarIn($this->workspace, ['name' => 'Harbour']);
 
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subDays(3), $pillar), ['reactions' => 20]);
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(48), $pillar), ['reactions' => 10]);
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(2), $pillar), ['reactions' => 0]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subDays(3), $pillar), ['reactions' => 20, 'comments' => 0, 'shares' => 0]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(48), $pillar), ['reactions' => 10, 'comments' => 0, 'shares' => 0]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subHours(2), $pillar), ['reactions' => 0, 'comments' => 0, 'shares' => 0]);
 
         $harbour = inWorkspace($this->workspace, fn () => $this->performance->pillarSummaries($this->from, $this->until, null, now()->subHours(48)))[0];
 
@@ -157,11 +157,11 @@ describe('the summary of each pillar', function () {
 
     it('leaves out what was published outside the period and what belongs to another workspace', function () {
         $pillar = pillarIn($this->workspace, ['name' => 'Harbour']);
-        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subDays(8), $pillar), ['reactions' => 5]);
-        snapshotFor(publishedVariant($this->workspace, $this->page, $this->until, $pillar), ['reactions' => 5]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, now()->subDays(8), $pillar), ['reactions' => 5, 'comments' => 0, 'shares' => 0]);
+        snapshotFor(publishedVariant($this->workspace, $this->page, $this->until, $pillar), ['reactions' => 5, 'comments' => 0, 'shares' => 0]);
 
         $other = Workspace::factory()->create();
-        snapshotFor(publishedVariant($other, null, now()->subDay(), pillarIn($other, ['name' => 'Foreign'])), ['reactions' => 99]);
+        snapshotFor(publishedVariant($other, null, now()->subDay(), pillarIn($other, ['name' => 'Foreign'])), ['reactions' => 99, 'comments' => 0, 'shares' => 0]);
 
         expect(inWorkspace($this->workspace, fn () => $this->performance->pillarSummaries($this->from, $this->until)))->toBe([]);
     });
@@ -176,11 +176,11 @@ describe('the summary of each channel', function () {
         $second = publishedVariant($this->workspace, $this->page, now()->subDays(2));
         publishedVariant($this->workspace, $this->page, now()->subDays(3));
 
-        snapshotFor($onPage, ['reactions' => 3, 'clicks' => 7]);
-        snapshotFor($second, ['reactions' => 0]);
+        snapshotFor($onPage, ['reactions' => 3, 'comments' => 0, 'shares' => 0, 'clicks' => 7]);
+        snapshotFor($second, ['reactions' => 0, 'comments' => 0, 'shares' => 0]);
 
         $other = Workspace::factory()->create();
-        snapshotFor(publishedVariant($other, null, now()->subDay()), ['reactions' => 99]);
+        snapshotFor(publishedVariant($other, null, now()->subDay()), ['reactions' => 99, 'comments' => 0, 'shares' => 0]);
 
         [$summaries, $queries] = ($this->counted)(fn () => $this->performance->channelSummaries($this->from, $this->until));
 
@@ -208,14 +208,14 @@ describe('the posts that did best', function () {
         $clicksOnly = publishedVariant($this->workspace, $this->page, now()->subDay());
         publishedVariant($this->workspace, $this->page, now()->subDay());
 
-        snapshotFor($best, ['reactions' => 6]);
-        snapshotFor($bestElsewhere, ['reactions' => 6, 'reach' => 40]);
-        snapshotFor($tiedOlder, ['reactions' => 10]);
-        snapshotFor($tiedNewer, ['comments' => 5]);
+        snapshotFor($best, ['reactions' => 6, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($bestElsewhere, ['reactions' => 6, 'comments' => 0, 'shares' => 0, 'reach' => 40]);
+        snapshotFor($tiedOlder, ['reactions' => 10, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($tiedNewer, ['reactions' => 0, 'comments' => 5, 'shares' => 0]);
         // Many clicks do not lift a post over the others.
-        snapshotFor($sameMinuteLower, ['reactions' => 2, 'clicks' => 5000]);
-        snapshotFor($sameMinuteHigher, ['reactions' => 2]);
-        snapshotFor($zero, ['reactions' => 0]);
+        snapshotFor($sameMinuteLower, ['reactions' => 2, 'comments' => 0, 'shares' => 0, 'clicks' => 5000]);
+        snapshotFor($sameMinuteHigher, ['reactions' => 2, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($zero, ['reactions' => 0, 'comments' => 0, 'shares' => 0]);
         snapshotFor($clicksOnly, ['clicks' => 900, 'reach' => 5000]);
 
         [$top, $queries] = ($this->counted)(fn () => $this->performance->topPosts($this->from, $this->until, 10));
@@ -243,9 +243,9 @@ describe('the posts that did best', function () {
         $atTheLine = publishedVariant($this->workspace, $this->page, now()->subHours(48));
         $young = publishedVariant($this->workspace, $this->page, now()->subHours(47));
 
-        snapshotFor($settled, ['reactions' => 1]);
-        snapshotFor($atTheLine, ['reactions' => 2]);
-        snapshotFor($young, ['reactions' => 300]);
+        snapshotFor($settled, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($atTheLine, ['reactions' => 2, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($young, ['reactions' => 300, 'comments' => 0, 'shares' => 0]);
 
         $ids = fn (?DateTimeInterface $settledBefore) => array_map(
             fn (PostPerformance $post) => $post->postId,
@@ -261,12 +261,12 @@ describe('the posts that did best', function () {
         $alsoInside = publishedVariant($this->workspace, $this->page, now()->subDays(2));
         $before = publishedVariant($this->workspace, $this->page, now()->subDays(8));
 
-        snapshotFor($inside, ['reactions' => 1]);
-        snapshotFor($alsoInside, ['reactions' => 2]);
-        snapshotFor($before, ['reactions' => 50]);
+        snapshotFor($inside, ['reactions' => 1, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($alsoInside, ['reactions' => 2, 'comments' => 0, 'shares' => 0]);
+        snapshotFor($before, ['reactions' => 50, 'comments' => 0, 'shares' => 0]);
 
         $other = Workspace::factory()->create();
-        snapshotFor(publishedVariant($other, null, now()->subDay()), ['reactions' => 99]);
+        snapshotFor(publishedVariant($other, null, now()->subDay()), ['reactions' => 99, 'comments' => 0, 'shares' => 0]);
 
         $ids = fn (int $limit) => array_map(
             fn (PostPerformance $post) => $post->postId,

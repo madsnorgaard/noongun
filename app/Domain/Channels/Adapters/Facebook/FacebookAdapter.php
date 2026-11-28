@@ -11,6 +11,7 @@ use App\Domain\Channels\Contracts\ExplainsMissingAccounts;
 use App\Domain\Channels\Contracts\MediaLinkRule;
 use App\Domain\Channels\Contracts\Metric;
 use App\Domain\Channels\Contracts\MetricReading;
+use App\Domain\Channels\Contracts\MissingPermission;
 use App\Domain\Channels\Contracts\PublishResult;
 use App\Domain\Channels\Contracts\RateLimit;
 use App\Domain\Channels\Contracts\ReadsMetrics;
@@ -73,11 +74,22 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
 
     private const RATE_LIMIT_SECONDS = 86400;
 
+    /** The environment variable that lists the permissions asked for at a connect. */
+    private const SCOPES_SETTING = 'FACEBOOK_SCOPES';
+
+    /**
+     * Read from the post itself, and Facebook refuses the read without one
+     * more permission (`engagement_scope` in the settings). A Page
+     * connected without it is not asked for these. See the entry of
+     * 2026-11-27 in docs/platform-notes/meta.md.
+     */
+    private const METRICS_OF_ENGAGEMENT = [Metric::Reactions, Metric::Comments];
+
     /**
      * Read from the post itself with the permissions every connected Page
-     * has. See "Reading the numbers of a post" in docs/platform-notes/meta.md.
+     * has.
      */
-    private const METRICS_OF_THE_POST = [Metric::Reactions, Metric::Comments, Metric::Shares];
+    private const METRICS_OF_THE_POST = [Metric::Shares];
 
     /**
      * Read from the insights of the post, which need one more permission
@@ -171,17 +183,32 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
             altTextLength: $this->positiveSetting('alt_text_length'),
             mediaLinkRule: (is_string($rule) ? MediaLinkRule::tryFrom($rule) : null) ?? MediaLinkRule::InText,
             mediaUploadLifetime: $this->positiveSetting('media_upload_lifetime'),
-            metrics: [...self::METRICS_OF_THE_POST, ...self::METRICS_OF_INSIGHTS],
+            metrics: [...self::METRICS_OF_ENGAGEMENT, ...self::METRICS_OF_THE_POST, ...self::METRICS_OF_INSIGHTS],
         );
     }
 
     public function metricsFor(Channel $channel): array
     {
-        $insightsScope = $this->setting('insights_scope');
+        return [
+            ...($this->holds($channel, 'engagement_scope') ? self::METRICS_OF_ENGAGEMENT : []),
+            ...self::METRICS_OF_THE_POST,
+            ...($this->holds($channel, 'insights_scope') ? self::METRICS_OF_INSIGHTS : []),
+        ];
+    }
 
-        return $insightsScope !== '' && $channel->hasScope($insightsScope)
-            ? [...self::METRICS_OF_THE_POST, ...self::METRICS_OF_INSIGHTS]
-            : self::METRICS_OF_THE_POST;
+    public function missingPermissions(Channel $channel): array
+    {
+        $missing = [];
+
+        foreach (['engagement_scope' => self::METRICS_OF_ENGAGEMENT, 'insights_scope' => self::METRICS_OF_INSIGHTS] as $setting => $metrics) {
+            $scope = $this->setting($setting);
+
+            if ($scope !== '' && ! $channel->hasScope($scope)) {
+                $missing[] = new MissingPermission($scope, $metrics, in_array($scope, $this->scopes(), true), self::SCOPES_SETTING);
+            }
+        }
+
+        return $missing;
     }
 
     /**
@@ -199,26 +226,33 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
     /**
      * One batch request for every 25 variants (50 reads). For each variant:
      *
-     * - `GET /{post-id}?fields=...` for reactions, comments and shares;
+     * - `GET /{post-id}?fields=...` for shares, and for reactions and
+     *   comments only when the channel holds the permission for them:
+     *   Facebook refuses the whole read when a field is asked for that the
+     *   token may not have;
      * - `GET /{post-id}/insights?metric=...&period=...` for clicks and
      *   reach, only when the channel holds the insights permission.
      *
      * The fields, metric names and period are in the settings under
      * `metrics`. What each answer means for the reading:
      *
-     * - The post was read: its three numbers, and shares as zero when
-     *   Facebook left the field out, which is how it reports a post nobody
-     *   shared.
-     * - The post is not there: MetricReading::gone().
+     * - The post was read: the numbers that were asked for, and shares as
+     *   zero when Facebook left the field out, which is how it reports a
+     *   post nobody shared.
+     * - The post is not there, or Facebook cannot load it although the
+     *   channel holds the permission its answer names:
+     *   MetricReading::gone(). That is about the post, also when it is the
+     *   only one asked about.
      * - The insights were read: clicks and reach. They answered with a
      *   missing permission, an empty list or a refusal: both are null, and
-     *   the three numbers of the post still stand.
+     *   the numbers of the post still stand.
      * - A read was not finished or failed for a moment: no reading for that
      *   variant this time, so that a number is never replaced by "not given"
      *   because of an outage.
      * - One post may not be read with this token: no reading for it. Every
-     *   post of the call answered that way: the call fails, as a missing
-     *   permission.
+     *   post of the call answered that way: the call fails. When Facebook
+     *   named the permission, the failure names it and asks for no
+     *   reconnect.
      * - The token was refused, or Facebook is limiting requests: the whole
      *   call fails, whatever else arrived.
      *
@@ -237,7 +271,7 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
             throw ChannelException::reconnectRequired(self::PLATFORM, 'The Page is not connected. Connect it again.');
         }
 
-        $postFields = $this->metricSetting('post_fields');
+        $postFields = $this->postFieldsFor($channel);
         $insightMetrics = $this->insightMetricsFor($channel);
         $readsPerVariant = $insightMetrics === [] ? 1 : 2;
 
@@ -286,7 +320,11 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
                 }
             }
 
-            $answers = $this->graph->batch($reads, (string) $channel->access_token);
+            try {
+                $answers = $this->graph->batch($reads, (string) $channel->access_token);
+            } catch (ChannelException $refusal) {
+                throw $this->asRefusedRead($refusal);
+            }
 
             foreach (array_keys($chunk) as $position => $variantId) {
                 $post = $answers[$position * $readsPerVariant] ?? null;
@@ -306,6 +344,22 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
 
                 if ($post->outcome === GraphOutcome::NotFound) {
                     $readings[$variantId] = MetricReading::gone();
+
+                    continue;
+                }
+
+                // "Object does not exist, cannot be loaded due to missing
+                // permission ...": the answer names a permission either
+                // way. When the channel holds it, the answer is about this
+                // post. When it does not, it is about the token.
+                if ($post->outcome === GraphOutcome::NotLoadable) {
+                    $named = $post->failure?->context()['named_permission'] ?? null;
+
+                    if (! is_string($named) || $channel->hasScope($named)) {
+                        $readings[$variantId] = MetricReading::gone();
+                    } else {
+                        $notPermitted[] = $this->lacking($named, $post->failure);
+                    }
 
                     continue;
                 }
@@ -354,7 +408,7 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
         // Without the permission to read any of the posts there is nothing
         // to read on this Page with this token.
         if (count($notPermitted) === count($posts)) {
-            throw $notPermitted[0] ?? ChannelException::reconnectRequired(self::PLATFORM, 'A permission is missing. Connect the Page again.');
+            throw $this->asRefusedRead($notPermitted[0] ?? ChannelException::reconnectRequired(self::PLATFORM, 'A permission is missing. Connect the Page again.'));
         }
 
         // Most likely a metric name that Meta has retired. An operator has
@@ -383,9 +437,28 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
         return $readings;
     }
 
+    /**
+     * The permissions come from the settings, so the list is the one the
+     * sign-in really asks for.
+     */
     public function setupSteps(): array
     {
-        return [];
+        $scopes = $this->scopes();
+
+        if ($scopes === []) {
+            return [];
+        }
+
+        $optional = array_values(array_intersect($scopes, $this->optionalScopes()));
+        $steps = ['Give the app these permissions: '.implode(', ', $scopes).'. They are the ones in '.self::SCOPES_SETTING.'.'];
+
+        if ($optional !== []) {
+            $steps[] = implode(' and ', $optional).(count($optional) === 1 ? ' is' : ' are')
+                .' only for reading the numbers of published posts. A Page connects and publishes without '
+                .(count($optional) === 1 ? 'it' : 'them').', and then gives fewer numbers.';
+        }
+
+        return $steps;
     }
 
     public function missingSettings(): array
@@ -1033,15 +1106,79 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
 
     /**
      * The permissions without which a Page cannot be connected or kept. The
-     * insights permission is asked for when it is configured, but it is
-     * never one of these: a Page that was not granted it publishes as
-     * before and only lacks reach and clicks.
+     * permissions that only numbers need are asked for when they are
+     * configured, but are never among these: a Page that was not granted
+     * one publishes as before and only lacks the numbers.
      *
      * @return list<string>
      */
     private function requiredScopes(): array
     {
-        return array_values(array_diff($this->scopes(), [$this->setting('insights_scope')]));
+        return array_values(array_diff($this->scopes(), $this->optionalScopes()));
+    }
+
+    /**
+     * The permissions that reading numbers needs and publishing does not.
+     *
+     * @return list<string>
+     */
+    private function optionalScopes(): array
+    {
+        return array_values(array_filter(
+            [$this->setting('engagement_scope'), $this->setting('insights_scope')],
+            fn (string $scope): bool => $scope !== '',
+        ));
+    }
+
+    /**
+     * Whether the channel holds the permission a setting names. A setting
+     * that is empty names none, and nothing is then read with it.
+     */
+    private function holds(Channel $channel, string $setting): bool
+    {
+        $scope = $this->setting($setting);
+
+        return $scope !== '' && $channel->hasScope($scope);
+    }
+
+    /**
+     * The fields asked of a post of this channel. Reactions and comments
+     * are left out for a channel without the permission for them, because
+     * Facebook answers the whole read with an error otherwise, shares and
+     * all.
+     */
+    private function postFieldsFor(Channel $channel): string
+    {
+        return implode(',', array_filter([
+            $this->holds($channel, 'engagement_scope') ? $this->metricSetting('engagement_fields') : '',
+            $this->metricSetting('post_fields'),
+        ], fn (string $fields): bool => $fields !== ''));
+    }
+
+    /**
+     * A refusal of a read as the job should see it. When Facebook named
+     * the permission that is missing, the failure names it and does not
+     * ask for a reconnect: the token is good, and publishing goes on.
+     * Any other failure is passed on as it is.
+     */
+    private function asRefusedRead(ChannelException $refusal): ChannelException
+    {
+        $permission = $refusal->missingPermission();
+
+        return $permission === null ? $refusal : $this->lacking($permission, $refusal);
+    }
+
+    private function lacking(string $permission, ?ChannelException $refusal): ChannelException
+    {
+        $context = $refusal === null
+            ? []
+            : array_diff_key($refusal->context(), array_flip(['platform', 'retryable', 'retry_after_seconds', 'requires_reconnect', 'named_permission']));
+
+        return ChannelException::permanent(
+            self::PLATFORM,
+            "Facebook does not give these numbers without the permission {$permission}. Add it to the Meta app and to ".self::SCOPES_SETTING.', then connect the Page again. Publishing is not affected.',
+            [...$context, 'missing_permission' => $permission],
+        );
     }
 
     /**

@@ -1,0 +1,14 @@
+{
+  "type": "GoalSubmittedForReviewEvent",
+  "aggregateId": "dc90d88e-afc2-42da-a138-454e542b6ceb",
+  "version": 9,
+  "timestamp": "2026-11-27T22:03:15.733Z",
+  "payload": {
+    "status": "in-review",
+    "submittedAt": "2026-11-27T22:03:15.733Z",
+    "claimedBy": "d096453d-c88b-41d2-8fcf-4c4dcf9e1667",
+    "claimedAt": "2026-11-27T22:03:15.730Z",
+    "claimExpiresAt": "2026-11-27T22:33:15.730Z"
+  },
+  "seq": 9
+}

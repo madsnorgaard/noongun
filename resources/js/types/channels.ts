@@ -14,6 +14,12 @@ export type Channel = {
     token_expires_at: string | null;
     token_expired: boolean;
     token_expires_soon: boolean;
+    /**
+     * Permissions this instance asks for that a connected channel was not
+     * given, with the numbers each would add. Connecting again is how a
+     * channel gets them. Publishing does not depend on them.
+     */
+    missing_permissions?: { name: string; metrics: string[] }[];
 };
 
 export type ChannelPlatform = {

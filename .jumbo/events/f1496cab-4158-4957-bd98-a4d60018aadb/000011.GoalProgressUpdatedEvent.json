@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "f1496cab-4158-4957-bd98-a4d60018aadb",
+  "version": 11,
+  "timestamp": "2026-11-27T22:03:22.539Z",
+  "payload": {
+    "taskDescription": "Merged in pull request #23; drafting and one text per channel are in use on the home server. LinkedIn has never been met for real: that remainder is GitHub issue #31 and the goal LinkedIn real connect and spike. GitHub issue #5 closed on 2026-11-27."
+  },
+  "seq": 11
+}

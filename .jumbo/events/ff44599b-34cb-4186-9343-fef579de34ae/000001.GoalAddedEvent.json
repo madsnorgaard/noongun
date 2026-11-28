@@ -1,0 +1,22 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "ff44599b-34cb-4186-9343-fef579de34ae",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:10.915Z",
+  "payload": {
+    "title": "Browser smoke run for the main pages",
+    "objective": "A short Playwright run opens the queue, the editor, Insights and Channels against seeded data and fails on a server error, a console error or a missing key element, locally and in CI.",
+    "successCriteria": [
+      "The run signs in and opens queue, editor, Insights and Channels",
+      "It fails on a 5xx answer, a console error or a missing landmark",
+      "It runs in CI without calling any real platform",
+      "Screenshots are kept as a CI artifact",
+      "The README says how to run it"
+    ],
+    "scopeIn": [],
+    "scopeOut": [],
+    "status": "defined",
+    "branch": "test/34-browser-smoke"
+  },
+  "seq": 1
+}

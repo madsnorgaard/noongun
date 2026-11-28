@@ -1,0 +1,22 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "b8157305-04c7-4e9f-8243-b5084b605e31",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:10.609Z",
+  "payload": {
+    "title": "Prove the never-broken rules with tests",
+    "objective": "Each of the seven rules in CLAUDE.md is a Jumbo invariant and has a test that fails when the rule is broken, so a rule is held by the suite and not by memory.",
+    "successCriteria": [
+      "An audit lists, per rule, the tests that already prove it and the gaps",
+      "Architecture tests fail when a controller, job or page touches Graph, LinkedIn, Prism or a payment SDK directly",
+      "A test fails on a model name, API version or price in logic outside config",
+      "A test fails when a tenant model lacks workspace_id scoping or an isolation test",
+      "Each rule is a Jumbo invariant that names its test"
+    ],
+    "scopeIn": [],
+    "scopeOut": [],
+    "status": "defined",
+    "branch": "test/33-rules-as-tests"
+  },
+  "seq": 1
+}

@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "eff0bcc2-6761-48d8-a9d5-ac4b350eac7c",
+  "version": 1,
+  "timestamp": "2026-11-27T22:21:17.927Z",
+  "payload": {
+    "title": "Fixtures recorded from the real API are named recorded and kept apart from hand-written ones",
+    "context": "Issue #30: hand-written fixtures hid two wrong assumptions until the first real read.",
+    "rationale": "The fixtures README lists which answers were observed, with the date, and marks each earlier assumption as confirmed, wrong or open.",
+    "alternatives": [],
+    "consequences": "A reader can tell what is known from what is guessed."
+  },
+  "seq": 1
+}

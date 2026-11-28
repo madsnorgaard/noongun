@@ -1,0 +1,14 @@
+{
+  "type": "GuidelineAddedEvent",
+  "aggregateId": "683e4c38-5bd7-43ab-bf6f-9160509b6b47",
+  "version": 1,
+  "timestamp": "2026-11-28T15:53:12.206Z",
+  "payload": {
+    "category": "process",
+    "title": "The reviewer of a goal is not its author",
+    "description": "An agent that wrote a change does not review it. The main session or a fresh agent reviews, given the code and not the author's conclusion.",
+    "rationale": "Independent reviews of M6 and images found defects the authors had passed.",
+    "examples": []
+  },
+  "seq": 1
+}
