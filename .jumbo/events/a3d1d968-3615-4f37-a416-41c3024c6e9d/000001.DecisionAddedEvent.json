@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "a3d1d968-3615-4f37-a416-41c3024c6e9d",
+  "version": 1,
+  "timestamp": "2026-11-28T16:14:19.463Z",
+  "payload": {
+    "title": "CI audits production dependencies from the lock files",
+    "context": "Issue #35: nothing flagged security advisories, and composer audit against a stale vendor folder was misleading.",
+    "rationale": "Block on what ships. Composer has no severity threshold because Packagist advisories often carry none; npm blocks at high and above; dev-only advisories do not block.",
+    "alternatives": [],
+    "consequences": "Separate audit job in CI. Dev, lower-severity and abandoned packages are reported only. Exceptions go in config.audit.ignore with a reason. No scheduled run."
+  },
+  "seq": 1
+}

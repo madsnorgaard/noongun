@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "0e23dfbd-dbe4-4e26-b09d-d22314b4a277",
+  "version": 1,
+  "timestamp": "2026-11-28T16:14:18.866Z",
+  "payload": {
+    "title": "On Facebook, gone on delete requires the named permission and all required scopes to be held",
+    "context": "Issue #35: error 10 'Object does not exist' is also what a missing permission can look like.",
+    "rationale": "Reporting a still-public post as gone is worse than asking for a reconnect too often. The #30 rule is reused and tightened for deletes.",
+    "alternatives": [],
+    "consequences": "A channel with incomplete stored scopes gets the reconnect failure on such a delete. The definition of gone is shared with the metrics read. Publish is unchanged. Facebook's real answer to a DELETE of a deleted post is not recorded yet."
+  },
+  "seq": 1
+}
