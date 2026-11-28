@@ -1711,6 +1711,17 @@ are skipped, so the suite also runs where libvips is not installed.
 GitHub Actions runs Pint, Larastan, the migration check and Pest on every pull
 request (`.github/workflows/ci.yml`).
 
+A second job of the same workflow audits the dependencies from the two lock
+files. It fails on any known advisory in a PHP package outside `require-dev`
+(`composer audit --locked --no-dev`; an advisory on Packagist often has no
+severity, so none is let through) and on a high or critical advisory in an npm
+package outside `devDependencies` (`npm audit --omit=dev --audit-level=high`).
+Advisories in development packages, lower npm severities and abandoned
+packages are printed in the same job and do not fail it. `composer audit`
+without `--locked` looks at `vendor/`, which can be behind the lock file: run
+`composer install` first, or use `--locked`. To accept an advisory for a
+while, name it under `config.audit.ignore` in `composer.json` with the reason.
+
 ## Licence
 
 AGPL-3.0. See `LICENSE`.
