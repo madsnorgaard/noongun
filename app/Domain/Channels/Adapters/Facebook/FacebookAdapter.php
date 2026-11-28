@@ -6,6 +6,7 @@ use App\Domain\Channels\ChannelStatus;
 use App\Domain\Channels\Contracts\ChannelAdapter;
 use App\Domain\Channels\Contracts\ChannelCapabilities;
 use App\Domain\Channels\Contracts\ConnectedChannels;
+use App\Domain\Channels\Contracts\DeleteOutcome;
 use App\Domain\Channels\Contracts\DescribesSetup;
 use App\Domain\Channels\Contracts\ExplainsMissingAccounts;
 use App\Domain\Channels\Contracts\MediaLinkRule;
@@ -353,12 +354,12 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
                 // way. When the channel holds it, the answer is about this
                 // post. When it does not, it is about the token.
                 if ($post->outcome === GraphOutcome::NotLoadable) {
-                    $named = $post->failure?->context()['named_permission'] ?? null;
+                    $unheld = $this->namedPermissionNotHeld($post, $channel);
 
-                    if (! is_string($named) || $channel->hasScope($named)) {
+                    if ($unheld === null) {
                         $readings[$variantId] = MetricReading::gone();
                     } else {
-                        $notPermitted[] = $this->lacking($named, $post->failure);
+                        $notPermitted[] = $this->lacking($unheld, $post->failure);
                     }
 
                     continue;
@@ -487,7 +488,10 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
      */
     public function missingAccountsHint(): string
     {
-        return 'A Page you ticked on Facebook is not here? Facebook leaves out Pages that belong to a business portfolio unless the app also has the business_management permission. The README says how to add it.';
+        return sprintf(
+            'A Page you ticked on Facebook is not here? Facebook leaves out Pages that belong to a business portfolio unless the app also has the %s permission. The README says how to add it.',
+            $this->setting('portfolio_scope'),
+        );
     }
 
     public function authorizationUrl(Workspace $workspace, string $state): string
@@ -691,7 +695,16 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
         return $id;
     }
 
-    public function delete(PostVariant $variant): void
+    /**
+     * A post that Facebook no longer has is answered with
+     * DeleteOutcome::AlreadyGone and a line in the log, not with a failure.
+     * The answer Facebook gives for such a post has the code of a permission
+     * error and names a permission (see GraphOutcome::NotLoadable), so it is
+     * taken to be about the post only when the channel holds that permission
+     * and every permission a Page cannot be kept without. Otherwise it is
+     * the refusal it would be for any other call, and asks for a reconnect.
+     */
+    public function delete(PostVariant $variant): DeleteOutcome
     {
         $this->guardConfigured();
 
@@ -709,11 +722,68 @@ final class FacebookAdapter implements ChannelAdapter, DescribesSetup, ExplainsM
             throw ChannelException::reconnectRequired(self::PLATFORM, 'The Page is not connected. Connect it again.');
         }
 
-        $response = $this->graph->send('DELETE', (string) $variant->external_id, [], $channel->access_token, safeToRepeat: true);
+        $answer = $this->graph->ask('DELETE', (string) $variant->external_id, [], $channel->access_token, safeToRepeat: true);
 
-        if (($response['success'] ?? false) !== true) {
+        if ($this->saysPostIsGone($answer, $channel)) {
+            Log::info('A post to delete was already gone on Facebook.', [
+                'workspace_id' => $variant->workspace_id,
+                'channel_id' => $channel->id,
+                'post_variant_id' => $variant->id,
+                'external_id' => $variant->external_id,
+                'code' => $answer->failure?->context()['code'] ?? null,
+                'subcode' => $answer->failure?->context()['subcode'] ?? null,
+            ]);
+
+            return DeleteOutcome::AlreadyGone;
+        }
+
+        if ($answer->failure !== null) {
+            throw $answer->failure;
+        }
+
+        if (($answer->body['success'] ?? false) !== true) {
             throw ChannelException::permanent(self::PLATFORM, 'Facebook did not confirm that the post was deleted.');
         }
+
+        return DeleteOutcome::Deleted;
+    }
+
+    /**
+     * Whether a refused delete says that the post does not exist. Only an
+     * error in Facebook's own format counts, and only for a channel whose
+     * stored permissions give no reason to read the answer as a refusal of
+     * the token: a real permission problem must stay one.
+     */
+    private function saysPostIsGone(GraphAnswer $answer, Channel $channel): bool
+    {
+        if (! in_array($answer->outcome, [GraphOutcome::NotLoadable, GraphOutcome::NotFound], true)) {
+            return false;
+        }
+
+        if (($answer->failure?->context()['code'] ?? null) === null) {
+            return false;
+        }
+
+        foreach ($this->requiredScopes() as $scope) {
+            if (! $channel->hasScope($scope)) {
+                return false;
+            }
+        }
+
+        return $this->namedPermissionNotHeld($answer, $channel) === null;
+    }
+
+    /**
+     * The permission an "Object does not exist" answer names, when the
+     * channel does not hold it: the answer is then about the token. Null
+     * when it names none or the channel holds it: the answer is then about
+     * the object.
+     */
+    private function namedPermissionNotHeld(GraphAnswer $answer, Channel $channel): ?string
+    {
+        $named = $answer->failure?->context()['named_permission'] ?? null;
+
+        return is_string($named) && ! $channel->hasScope($named) ? $named : null;
     }
 
     /**

@@ -1772,6 +1772,17 @@ a Page that needs to be connected again), posts in every state, seven
 published posts with numbers, and one drawn image on a draft. Add a page to
 `tests/Browser/smoke.spec.ts`, and what it needs to `SmokeSeeder`.
 
+A second job of the same workflow audits the dependencies from the two lock
+files. It fails on any known advisory in a PHP package outside `require-dev`
+(`composer audit --locked --no-dev`; an advisory on Packagist often has no
+severity, so none is let through) and on a high or critical advisory in an npm
+package outside `devDependencies` (`npm audit --omit=dev --audit-level=high`).
+Advisories in development packages, lower npm severities and abandoned
+packages are printed in the same job and do not fail it. `composer audit`
+without `--locked` looks at `vendor/`, which can be behind the lock file: run
+`composer install` first, or use `--locked`. To accept an advisory for a
+while, name it under `config.audit.ignore` in `composer.json` with the reason.
+
 ## Licence
 
 AGPL-3.0. See `LICENSE`.

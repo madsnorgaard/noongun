@@ -13,6 +13,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  audit:
+    name: Dependency audits
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Composer audit of production packages
+        run: composer audit --locked --no-dev --abandoned=report
+
+      - name: npm audit of production packages, high and critical
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report on development packages, without failing
+        if: always()
+        run: |
+          composer audit --locked --abandoned=report || true
+          npm audit || true
+
   quality:
     name: Pint, Larastan, migrations and Pest
     runs-on: ubuntu-latest

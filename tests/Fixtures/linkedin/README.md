@@ -28,6 +28,7 @@ Each point is an assumption that the adapter or its tests rely on.
 | (no file) | A created post answers `201` with an empty body and the URN in the `x-restli-id` header, as `urn:li:share:{id}` or `urn:li:ugcPost:{id}`. Documented. The tests build this answer in `linkedInCreated()`. |
 | (no file) | The permalink is `https://www.linkedin.com/feed/update/{urn}/`. Documented for ugcPost URNs only; assumed for share URNs. |
 | (no file) | `DELETE /rest/posts/{encoded urn}` answers `204`, also for a post that is already gone. Documented. |
+| `handwritten_error_post_not_found.json` | A delete of a post LinkedIn does not have answers HTTP 404 in the error format. `404` is in the error table of the Posts API; that a delete is ever answered with it is assumed, and the `code` and `message` are invented. The adapter decides on the status and on the answer being in LinkedIn's format. |
 | `error_*.json` | The error body is `status`, `code`, `message` and sometimes `serviceErrorCode`. The field names are documented; which of them a given error carries is not. |
 | `error_token_expired.json`, `error_token_revoked.json` | HTTP 401 for an expired or revoked token. The status is documented. The `code`, `serviceErrorCode` and message text are from memory, not from the documentation. The adapter decides on the status alone. |
 | `error_permission.json` | HTTP 403 with `ACCESS_DENIED` for a missing scope. Documented; the message text is illustrative. |

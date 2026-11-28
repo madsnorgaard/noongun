@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "e94a084b-89c4-4410-a552-864488b8dac3",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:49.359Z",
+  "payload": {
+    "description": "Every model uses BelongsToWorkspace with a required workspace_id and an isolation test, or is listed as outside a workspace with a reason. Every table has workspace_id or is listed. Proved by tests/Architecture/WorkspaceIsolationTest.php."
+  },
+  "seq": 2
+}

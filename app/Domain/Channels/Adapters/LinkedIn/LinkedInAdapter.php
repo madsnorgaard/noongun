@@ -5,6 +5,7 @@ namespace App\Domain\Channels\Adapters\LinkedIn;
 use App\Domain\Channels\ChannelStatus;
 use App\Domain\Channels\Contracts\ChannelAdapter;
 use App\Domain\Channels\Contracts\ChannelCapabilities;
+use App\Domain\Channels\Contracts\DeleteOutcome;
 use App\Domain\Channels\Contracts\DescribesSetup;
 use App\Domain\Channels\Contracts\MediaLinkRule;
 use App\Domain\Channels\Contracts\PublishResult;
@@ -26,6 +27,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use SensitiveParameter;
 
 /**
@@ -421,7 +423,14 @@ final class LinkedInAdapter implements ChannelAdapter, DescribesSetup, UploadsMe
         return new PublishResult($urn, $this->permalink($urn), now());
     }
 
-    public function delete(PostVariant $variant): void
+    /**
+     * A post that LinkedIn no longer has is answered with
+     * DeleteOutcome::AlreadyGone when LinkedIn says so with a 404 in its
+     * own error format. The documentation says such a delete answers 204
+     * like any other, and that cannot be told from a post that was there.
+     * A 401 or 403 is about the token and stays a failure.
+     */
+    public function delete(PostVariant $variant): DeleteOutcome
     {
         $this->guardConfigured();
 
@@ -435,14 +444,34 @@ final class LinkedInAdapter implements ChannelAdapter, DescribesSetup, UploadsMe
             throw ChannelException::reconnectRequired(self::PLATFORM, 'The profile is not connected. Connect it again.');
         }
 
-        // Documented as idempotent: deleting a post that is gone answers 204 too.
-        $this->client->api(
-            'DELETE',
-            'rest/posts/'.rawurlencode((string) $variant->external_id),
-            $channel->access_token,
-            headers: ['X-RestLi-Method' => 'DELETE'],
-            safeToRepeat: true,
-        );
+        try {
+            // Documented as idempotent: deleting a post that is gone answers 204 too.
+            $this->client->api(
+                'DELETE',
+                'rest/posts/'.rawurlencode((string) $variant->external_id),
+                $channel->access_token,
+                headers: ['X-RestLi-Method' => 'DELETE'],
+                safeToRepeat: true,
+            );
+        } catch (ChannelException $refusal) {
+            $context = $refusal->context();
+
+            if (($context['http_status'] ?? null) !== 404 || ($context['code'] ?? null) === null) {
+                throw $refusal;
+            }
+
+            Log::info('A post to delete was already gone on LinkedIn.', [
+                'workspace_id' => $variant->workspace_id,
+                'channel_id' => $channel->id,
+                'post_variant_id' => $variant->id,
+                'external_id' => $variant->external_id,
+                'code' => $context['code'],
+            ]);
+
+            return DeleteOutcome::AlreadyGone;
+        }
+
+        return DeleteOutcome::Deleted;
     }
 
     /**

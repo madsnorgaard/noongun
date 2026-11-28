@@ -3,7 +3,8 @@
 namespace App\Domain\Channels\Adapters\Facebook;
 
 /**
- * What became of one read inside a batch request to the Graph API.
+ * What became of one call to the Graph API, or of one read inside a batch
+ * request.
  */
 enum GraphOutcome
 {

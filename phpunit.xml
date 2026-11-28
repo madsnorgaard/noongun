@@ -8,6 +8,9 @@
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>
+        <testsuite name="Architecture">
+            <directory>tests/Architecture</directory>
+        </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
@@ -29,9 +32,12 @@
         <env name="DB_URL" value="" force="true"/>
         <env name="FACEBOOK_APP_ID" value="" force="true"/>
         <env name="FACEBOOK_APP_SECRET" value="" force="true"/>
+        <env name="LINKEDIN_CLIENT_ID" value="" force="true"/>
+        <env name="LINKEDIN_CLIENT_SECRET" value="" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="NOONGUN_DRAFT_PRICES" value="" force="true"/>
         <env name="NOONGUN_MODE" value="self_hosted" force="true"/>
+        <env name="OPENAI_API_KEY" value="" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
