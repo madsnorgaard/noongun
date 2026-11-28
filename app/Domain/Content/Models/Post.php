@@ -42,6 +42,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $approved_at
  * @property int $publish_round
  * @property int $publish_step
+ * @property CarbonImmutable|null $failed_at
  * @property int|null $draft_run_id
  * @property int|null $pillar_id
  * @property int|null $idea_id
@@ -63,7 +64,7 @@ class Post extends Model
     use HasFactory;
 
     /** Attributes that only the transition methods may change. */
-    private const GUARDED_BY_TRANSITIONS = ['state', 'approved_by', 'approved_at', 'publish_round', 'publish_step'];
+    private const GUARDED_BY_TRANSITIONS = ['state', 'approved_by', 'approved_at', 'publish_round', 'publish_step', 'failed_at'];
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -100,6 +101,7 @@ class Post extends Model
             'state' => PostState::class,
             'scheduled_at' => 'datetime',
             'approved_at' => 'datetime',
+            'failed_at' => 'datetime',
         ];
     }
 
@@ -340,8 +342,8 @@ class Post extends Model
 
     /**
      * publishing -> published when every variant is on its platform,
-     * otherwise publishing -> failed. Call it once no variant will be tried
-     * again. Returns the new state.
+     * otherwise publishing -> failed, which records the moment in failed_at.
+     * Call it once no variant will be tried again. Returns the new state.
      *
      * @throws IllegalPostTransition
      */
@@ -352,7 +354,11 @@ class Post extends Model
         $allPublished = $variants->isNotEmpty()
             && $variants->every(fn (PostVariant $variant): bool => $variant->isPublished());
 
-        return $this->transition([PostState::Publishing], $allPublished ? PostState::Published : PostState::Failed)->state;
+        if ($allPublished) {
+            return $this->transition([PostState::Publishing], PostState::Published)->state;
+        }
+
+        return $this->transition([PostState::Publishing], PostState::Failed, ['failed_at' => now()])->state;
     }
 
     /**
