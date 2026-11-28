@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "bcae58c7-c6fd-420e-937c-bca3bccbfef2",
+  "version": 5,
+  "timestamp": "2026-11-28T16:14:20.811Z",
+  "payload": {
+    "taskDescription": "Three debts fixed on fix/35-quality-debts: audit job in CI, media colour test stable in parallel (10 runs), delete returns DeleteOutcome and a gone post is a success. 3610 tests. Not verified: Facebook's real answer to DELETE of a deleted post, LinkedIn 404 on delete, the audit job on GitHub Actions."
+  },
+  "seq": 5
+}

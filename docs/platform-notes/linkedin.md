@@ -721,6 +721,30 @@ The page on the commentary format was read again
   a summary without the token, ids or addresses, to paste below. See
   `scripts/spike/linkedin/README.md`.
 
+## 2026-11-28 - deleting a post that is already gone (issue #35)
+
+No call was made and no page was read again for this entry.
+
+- `ChannelAdapter::delete()` now answers with `DeleteOutcome`: `Deleted` or
+  `AlreadyGone`. See the entry of the same day in `meta.md` for why.
+- **The documented case needs nothing.** Deleting a post that is already
+  deleted answers `204` (section 4 above), so it succeeds as any delete does.
+  It cannot be told from a post that was there, and is reported as `Deleted`.
+- **A `404` in LinkedIn's error format is taken as "already gone".** The error
+  table of the Posts API lists `404`, and the address of the call is fixed in
+  the adapter, so the only thing that can be missing is the post. The adapter
+  answers `AlreadyGone`, writes one line to the log at the level info and
+  throws nothing. Before this it was a permanent failure with LinkedIn's
+  message. It never asked for a reconnect, so no channel was affected.
+- **There is no ambiguity as on Facebook.** A token that is not accepted is
+  `401` and a missing permission is `403`. Both stay failures that ask for a
+  reconnect. A `404` that is not in LinkedIn's format (no `code` and no
+  `message`) stays a failure too.
+- **Not known:** whether LinkedIn ever answers a delete with `404`, and with
+  which `code`. The fixture `handwritten_error_post_not_found.json` is written
+  by hand; its `code` and `message` are invented. The spike must delete the
+  same post twice and record both answers.
+
 ## Spike results
 
 To be filled in after running `scripts/spike/linkedin/publish-and-delete.sh`

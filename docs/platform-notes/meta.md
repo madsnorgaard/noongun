@@ -1222,3 +1222,58 @@ a whole.
 - The points of "What a first real call must confirm" in the fixtures README that
   are not struck there: the rate limit, the usage header, the batch envelope as a
   call, a Page with fewer than 100 likes.
+
+## 2026-11-28 - deleting a post that is already gone (issue #35)
+
+No call was made and no page was read for this entry. It applies the answer recorded
+on 2026-11-27 (point 4 of "Observed" above) to `FacebookAdapter::delete()`.
+
+### What was wrong
+
+`delete()` sent the call with `GraphClient::send()`, which turns every error with
+code 10 or 200 to 299 into "connect the Page again". A post that had been removed on
+the Page by hand would have been answered that way: a healthy Page reported as one
+that needs a reconnect, and a post that could never be removed from Noon Gun.
+
+### Decisions
+
+1. **A post that Facebook no longer has is not a failure of a delete.**
+   `ChannelAdapter::delete()` now answers with `DeleteOutcome`: `Deleted` or
+   `AlreadyGone`. For `AlreadyGone` the adapter writes one line to the log at the
+   level info ("A post to delete was already gone on Facebook") with the ids of the
+   workspace, the channel, the variant and the post and the error code. It throws
+   nothing, so nothing marks or pauses the channel.
+2. **What counts as "gone" is what counts for a read**: error 10 or 200 to 299 whose
+   message starts with "Object does not exist" (`GraphOutcome::NotLoadable`), error
+   100 with subcode 33, error 803 and HTTP 404 (`GraphOutcome::NotFound`). An answer
+   that is not an error in Facebook's format, such as a 404 page from something in
+   between, does not count.
+3. **A real permission problem stays one.** The answer is read as "gone" only when
+   - the channel holds the permission the message names, the same rule as for a
+     read, and
+   - the channel holds every permission a Page cannot be kept without
+     (`FACEBOOK_SCOPES` without the two permissions that only numbers need).
+     This second condition is new and is for deletes only: taking a post for gone
+     that is still public is worse than asking for a reconnect too often.
+
+   Otherwise the failure is thrown as before, with `requires_reconnect` for a
+   permission error. An error 10 that does not start with "Object does not exist",
+   error 200 and a refused token are never "gone".
+4. **Publishing is not changed.** A publish creates a post, so there is no post that
+   could be gone. "Object does not exist" in answer to `POST /{page-id}/feed` or
+   `/{page-id}/photos` would be about the Page, or about a photo id, which has its
+   own handling (codes 100 and 324 and the lifetime of an upload). A Page that
+   Facebook cannot load for this token does need a person, and "connect the Page
+   again" is the right thing to say. No such answer to a publish has been seen.
+5. **Nothing calls `delete()` yet.** Deleting a post in Noon Gun does not delete
+   anything from a platform (ADR 0010). When something does, it gets the outcome
+   and decides what to store.
+
+### Still not known
+
+- **What `DELETE /{page_post_id}` answers for a post that is already gone.** The
+  recorded answer is that of a read (`GET`). That a delete is answered the same way
+  is assumed. The tests use the recorded read answer for the delete.
+- Whether error 100 with subcode 33, error 803 or HTTP 404 is ever sent, as before.
+- To settle both: delete a post on the Page by hand, call `delete()` for it once,
+  and record the answer next to the other `recorded_` files.
