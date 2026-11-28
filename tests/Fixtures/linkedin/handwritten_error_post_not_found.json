@@ -1,0 +1,5 @@
+{
+    "status": 404,
+    "code": "NOT_FOUND",
+    "message": "Could not find entity"
+}

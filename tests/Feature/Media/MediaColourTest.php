@@ -2,6 +2,7 @@
 
 use App\Domain\Content\Media\ImageEngine;
 use App\Domain\Content\Media\ImageProcessor;
+use App\Domain\Content\Media\VipsCommand;
 use App\Domain\Content\Models\Media;
 use App\Domain\Workspaces\Models\Workspace;
 use App\Domain\Workspaces\Role;
@@ -224,12 +225,28 @@ describe('what a stored file carries besides its pixels', function () {
 it('leaves no temporary file behind', function () {
     useImageEngine(ImageEngine::Vips);
 
-    $before = glob(sys_get_temp_dir().'/noongun-image-*') ?: [];
+    $vips = new class extends VipsCommand
+    {
+        /** @var array<string, true> */
+        public array $folders = [];
+
+        public function run(array $arguments, string $directory, float $seconds, bool $untrusted = false): void
+        {
+            $this->folders[$directory] = true;
+
+            parent::run($arguments, $directory, $seconds, $untrusted);
+        }
+    };
+
+    app()->instance(VipsCommand::class, $vips);
 
     storedColourBytes(jpegWithProfile(flatJpegBytes(p3Patch()), displayP3Profile()));
 
+    $afterStoredUpload = count($vips->folders);
+
     test()->postJson(route('media.store'), ['file' => uploadOf(substr(jpegBytes(), 0, 200))])->assertUnprocessable();
 
-    expect(glob(sys_get_temp_dir().'/noongun-image-*') ?: [])->toBe($before)
+    expect($afterStoredUpload)->toBe(1)
+        ->and(array_filter(array_keys($vips->folders), file_exists(...)))->toBe([])
         ->and(app(ImageProcessor::class))->toBeInstanceOf(ImageEngine::Vips->processor());
 });

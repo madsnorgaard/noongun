@@ -91,9 +91,14 @@ interface ChannelAdapter
     /**
      * Removes a published variant from the platform. Does not touch the row.
      *
+     * A post the platform no longer has is not a failure: the answer is
+     * DeleteOutcome::AlreadyGone, and the channel is left as it is. An
+     * adapter gives that answer only when it is sure the platform spoke
+     * about the post and not about the token.
+     *
      * @throws ChannelException
      */
-    public function delete(PostVariant $variant): void;
+    public function delete(PostVariant $variant): DeleteOutcome;
 
     /**
      * Checks the channel's token with the platform: renews it where the

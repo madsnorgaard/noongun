@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "dc7d0527-a177-425e-a25f-f7a8e465b61e",
+  "version": 1,
+  "timestamp": "2026-11-28T16:14:18.539Z",
+  "payload": {
+    "title": "Deleting from a platform returns an outcome; a post that is already gone is a success",
+    "context": "Issue #35: delete() returned void and read Facebook's error 10 'Object does not exist' as 'connect the Page again'.",
+    "rationale": "The post being absent is the goal of a delete. The caller needs to know which case it was without parsing exceptions.",
+    "alternatives": [],
+    "consequences": "ChannelAdapter::delete() returns DeleteOutcome (Deleted or AlreadyGone). Adapters log AlreadyGone at info and never throw for it. Nothing in the app calls delete() yet; a future caller decides what to store."
+  },
+  "seq": 1
+}

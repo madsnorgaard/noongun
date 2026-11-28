@@ -161,6 +161,42 @@ final class GraphClient
     }
 
     /**
+     * The same call as send(), for a caller that treats a missing object, a
+     * missing permission and a refused token differently. A refusal by
+     * Facebook is not thrown: the answer says how the call failed
+     * (GraphOutcome) and carries the exception send() would have thrown.
+     * A connection that failed is still thrown.
+     *
+     * @param  'GET'|'POST'|'DELETE'  $method
+     * @param  array<string, string|int>  $parameters
+     * @param  class-string<ChannelException>  $failure
+     *
+     * @throws ChannelException
+     */
+    public function ask(
+        string $method,
+        string $path,
+        #[SensitiveParameter] array $parameters = [],
+        #[SensitiveParameter] ?string $token = null,
+        string $failure = ChannelException::class,
+        bool $safeToRepeat = false,
+    ): GraphAnswer {
+        [$response, $endpoint, $secrets] = $this->request($method, $path, $parameters, $token, $failure, $safeToRepeat);
+
+        $body = $response->json();
+
+        if ($response->successful() && is_array($body) && ! isset($body['error'])) {
+            return new GraphAnswer(GraphOutcome::Answered, $body);
+        }
+
+        return new GraphAnswer(
+            $this->outcome($response),
+            [],
+            $this->failure($response, $failure, $endpoint, $secrets, $safeToRepeat),
+        );
+    }
+
+    /**
      * Reads several objects in one request to the batch endpoint, and gives
      * one answer for each read, in the same order. Null is a read that
      * Facebook did not finish in time; it can be asked again.
@@ -544,8 +580,9 @@ final class GraphClient
     }
 
     /**
-     * How one read of a batch failed, for a caller that treats a missing
-     * permission, a missing object and a refused token differently.
+     * How one call, or one read of a batch, failed, for a caller that
+     * treats a missing permission, a missing object and a refused token
+     * differently.
      */
     private function outcome(Response $response): GraphOutcome
     {
