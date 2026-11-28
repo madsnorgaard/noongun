@@ -181,6 +181,7 @@ test('signing in through the form lands on the dashboard', async () => {
     await seen('02-dashboard', [
         page.getByRole('heading', { level: 1, name: 'Signal Hill Coffee' }),
         page.getByRole('navigation', { name: 'Main' }),
+        page.getByText('Days since the last misfire: 0'),
     ]);
 });
 
@@ -288,5 +289,8 @@ test('channels list the connected accounts', async () => {
 test('a page that does not exist answers 404', async () => {
     await open('/no-such-page', 404);
 
-    await seen('09-not-found', [page.getByText('404').first()]);
+    await seen('09-not-found', [
+        page.getByRole('heading', { name: 'Nothing on this hill.' }),
+        page.getByRole('link', { name: 'Back to the queue' }),
+    ]);
 });

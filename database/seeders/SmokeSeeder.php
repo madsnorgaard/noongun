@@ -243,6 +243,7 @@ class SmokeSeeder extends Seeder
             'state' => $state->value,
             'approved_by' => $approver?->id,
             'approved_at' => $approver !== null ? ($at ?? now())->subHour() : null,
+            'failed_at' => $state === PostState::Failed ? ($at ?? now()) : null,
             'updated_at' => $at ?? now(),
         ]);
     }
