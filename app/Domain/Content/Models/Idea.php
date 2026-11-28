@@ -4,6 +4,7 @@ namespace App\Domain\Content\Models;
 
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\IdeaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -37,6 +38,8 @@ class Idea extends Model
 
     /** @use HasFactory<IdeaFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /**
      * @return BelongsTo<Pillar, $this>

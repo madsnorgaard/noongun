@@ -5,6 +5,7 @@ namespace App\Domain\Content\Models;
 use App\Domain\Content\Exceptions\MediaFileMissing;
 use App\Domain\Content\Exceptions\PostNotEditable;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\MediaAttachmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -47,6 +48,8 @@ class MediaAttachment extends Model
 
     /** @use HasFactory<MediaAttachmentFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     protected $table = 'post_variant_media';
 

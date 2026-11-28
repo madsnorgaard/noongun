@@ -8,6 +8,7 @@ use App\Domain\Content\Models\PostVariant;
 use App\Domain\Insights\EngagementScore;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Exceptions\CrossWorkspaceWrite;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\MetricSnapshotFactory;
 use DateTimeInterface;
@@ -58,6 +59,8 @@ class MetricSnapshot extends Model
 
     /** @use HasFactory<MetricSnapshotFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /** @var array<string, mixed> */
     protected $attributes = [

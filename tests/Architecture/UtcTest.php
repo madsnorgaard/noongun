@@ -8,6 +8,11 @@
  * back for Europe/Copenhagen and Africa/Johannesburg. These tests look at
  * every time column of the schema and every model, so a new one cannot
  * store the time of a workspace.
+ *
+ * Eloquent formats a date in the timezone the date object has. The models
+ * convert on write with StoresTimesInUtc, and UtcPostgresConnection
+ * converts a date bound to a query, so a caller that forgets to convert
+ * still stores and compares the right moment.
  */
 
 use App\Domain\Content\Models\Post;
@@ -29,21 +34,12 @@ const TIMES_WITHOUT_A_MOMENT = [
 ];
 
 /**
- * Models that never hand out a row, so their time columns need no cast.
+ * Models that never hand out a row and cannot be saved, so their time
+ * columns need no cast.
  */
 const MODELS_THAT_READ_NO_TIMES = [
     InstanceKeyRun::class => 'For counting only. It cannot be saved, and DraftBudget asks it for count() and nothing else.',
 ];
-
-/**
- * Eloquent formats a date in the timezone the date object has. It does not
- * convert it to the timezone of the application first, in an attribute or
- * in a query. Today every caller converts with ->utc() before it hands a
- * time to a model or a query, and nothing enforces that. The two tests
- * with this reason describe the rule as it should hold. Remove the skip
- * when models and query bindings convert by themselves.
- */
-const NOT_HELD_BY_THE_FRAMEWORK = 'Rule 7 is kept by each caller converting to UTC, not by the models or the connection. See the report on issue #33.';
 
 /**
  * @return array<string, string> "table.column" => type, for every column that holds a date or a time
@@ -125,7 +121,7 @@ it('reads every time column of every model as a date in UTC', function () {
 it('writes a time given in the timezone of a workspace as UTC, on every time column of every model', function (string $timezone, string $local, string $utc) {
     $wrong = [];
 
-    foreach (applicationModels() as $class) {
+    foreach (array_diff(applicationModels(), array_keys(MODELS_THAT_READ_NO_TIMES)) as $class) {
         /** @var Model $model */
         $model = new $class;
 
@@ -144,7 +140,7 @@ it('writes a time given in the timezone of a workspace as UTC, on every time col
     }
 
     expect($wrong)->toBe([]);
-})->skip(NOT_HELD_BY_THE_FRAMEWORK)->with([
+})->with([
     'Europe/Copenhagen in winter' => ['Europe/Copenhagen', '2026-01-15 12:00:00', '2026-01-15 11:00:00'],
     'Europe/Copenhagen in summer' => ['Europe/Copenhagen', '2026-07-15 12:00:00', '2026-07-15 10:00:00'],
     'Africa/Johannesburg' => ['Africa/Johannesburg', '2026-07-15 12:00:00', '2026-07-15 10:00:00'],
@@ -159,7 +155,7 @@ it('binds a time given in the timezone of a workspace to a query as UTC', functi
     ));
 
     expect($bound)->toContain('2026-07-15 10:00:00');
-})->skip(NOT_HELD_BY_THE_FRAMEWORK)->with(['Europe/Copenhagen', 'Africa/Johannesburg']);
+})->with(['Europe/Copenhagen', 'Africa/Johannesburg']);
 
 it('takes the current time from the framework, and never from the clock or the timezone of the server', function () {
     $names = '/^(date|gmdate|idate|strtotime|mktime|gmmktime|localtime|getdate|date_create|date_create_immutable|strftime|gmstrftime|date_default_timezone_get|DateTime|DateTimeImmutable)$/';

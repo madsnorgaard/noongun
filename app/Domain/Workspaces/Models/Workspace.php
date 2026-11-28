@@ -5,6 +5,7 @@ namespace App\Domain\Workspaces\Models;
 use App\Domain\Workspaces\Policies\WorkspacePolicy;
 use App\Domain\Workspaces\Role;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\WorkspaceFactory;
@@ -37,6 +38,8 @@ class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     protected static function booted(): void
     {

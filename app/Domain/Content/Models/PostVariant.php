@@ -10,6 +10,7 @@ use App\Domain\Channels\Support\LinkWithUtm;
 use App\Domain\Content\Exceptions\PostNotEditable;
 use App\Domain\Content\Exceptions\VariantAlreadyPublished;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostVariantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -70,6 +71,8 @@ class PostVariant extends Model
 
     /** @use HasFactory<PostVariantFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     private const CONTENT = ['channel_id', 'body', 'link', 'link_title', 'link_description', 'utm'];
 
