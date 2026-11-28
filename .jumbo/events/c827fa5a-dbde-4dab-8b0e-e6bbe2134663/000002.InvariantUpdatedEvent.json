@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "c827fa5a-dbde-4dab-8b0e-e6bbe2134663",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:50.312Z",
+  "payload": {
+    "description": "Model names, API versions, permission names and prices live in config/noongun.php and the environment, never as a literal in app/ or resources/. Proved by tests/Architecture/NoHardcodedPlatformValuesTest.php, which cannot see values built by concatenation or currency codes."
+  },
+  "seq": 2
+}

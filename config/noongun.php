@@ -133,6 +133,11 @@ return [
             // Neither of the two is needed to connect or to publish. See
             // docs/platform-notes/meta.md, 2026-11-27.
             'engagement_scope' => 'pages_read_user_content',
+            // The permission without which Facebook leaves the Pages of a
+            // business portfolio out of the list of Pages. It is named in
+            // the hint under that list and is not requested unless it is
+            // added to FACEBOOK_SCOPES.
+            'portfolio_scope' => 'business_management',
             // Calls a Page token may make in 24 hours: Meta allows 4800 for
             // each user who engaged with the Page, and this is that limit at
             // one such user. Reading metrics uses a share of it.

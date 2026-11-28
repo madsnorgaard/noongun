@@ -5,9 +5,9 @@ namespace App\Domain\Channels\Adapters\Facebook;
 use App\Domain\Channels\Exceptions\ChannelException;
 
 /**
- * The answer to one read inside a batch request: the decoded body when it
- * was answered, or else how it failed and the exception that a single call
- * would have thrown, which is safe to log.
+ * The answer to one call, or to one read inside a batch request: the
+ * decoded body when it was answered, or else how it failed and the
+ * exception that send() would have thrown, which is safe to log.
  */
 final readonly class GraphAnswer
 {

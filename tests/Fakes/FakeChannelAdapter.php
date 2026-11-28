@@ -4,6 +4,7 @@ namespace Tests\Fakes;
 
 use App\Domain\Channels\Contracts\ChannelAdapter;
 use App\Domain\Channels\Contracts\ChannelCapabilities;
+use App\Domain\Channels\Contracts\DeleteOutcome;
 use App\Domain\Channels\Contracts\MediaLinkRule;
 use App\Domain\Channels\Contracts\PublishResult;
 use App\Domain\Channels\Contracts\RateLimit;
@@ -186,13 +187,15 @@ class FakeChannelAdapter implements ChannelAdapter, UploadsMedia
         return $externalId;
     }
 
-    public function delete(PostVariant $variant): void
+    public function delete(PostVariant $variant): DeleteOutcome
     {
         $this->record('delete', $variant);
 
         if ($this->deleteFailure !== null) {
             throw $this->deleteFailure;
         }
+
+        return DeleteOutcome::Deleted;
     }
 
     public function refreshToken(Channel $channel): Channel

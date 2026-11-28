@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "2adc1585-2b6f-4efb-83a8-e51f0c5b1524",
+  "version": 1,
+  "timestamp": "2026-11-28T16:18:39.681Z",
+  "payload": {
+    "title": "Browser smoke run with Playwright on the host",
+    "context": "Issue #34: pages shipped with feature tests but unseen in a browser. The app image is Alpine, which Playwright does not support.",
+    "rationale": "Playwright runs on the host and on the Actions runner against a one-off app container, which avoids a large Playwright image and a second Dockerfile.",
+    "alternatives": [],
+    "consequences": "Local runs need Node and a Chromium install. The Playwright version is pinned exactly. Only Chromium is covered, in light and dark mode."
+  },
+  "seq": 1
+}

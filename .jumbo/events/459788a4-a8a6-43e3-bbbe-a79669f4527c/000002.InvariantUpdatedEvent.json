@@ -1,0 +1,10 @@
+{
+  "type": "InvariantUpdatedEvent",
+  "aggregateId": "459788a4-a8a6-43e3-bbbe-a79669f4527c",
+  "version": 2,
+  "timestamp": "2026-11-28T16:27:50.964Z",
+  "payload": {
+    "description": "The runtime, the database session and every time column are UTC, and every model reads them as UTC dates. Each workspace has its own timezone for display and scheduling. Proved by tests/Architecture/UtcTest.php and tests/Feature/TimezoneTest.php. Writing is held by convention only (callers convert first) until the two skipped tests in UtcTest pass (#39)."
+  },
+  "seq": 2
+}

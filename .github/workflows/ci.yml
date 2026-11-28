@@ -13,6 +13,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  audit:
+    name: Dependency audits
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Composer audit of production packages
+        run: composer audit --locked --no-dev --abandoned=report
+
+      - name: npm audit of production packages, high and critical
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report on development packages, without failing
+        if: always()
+        run: |
+          composer audit --locked --abandoned=report || true
+          npm audit || true
+
   quality:
     name: Pint, Larastan, migrations and Pest
     runs-on: ubuntu-latest
@@ -103,3 +132,105 @@ jobs:
 
       - name: Pest
         run: vendor/bin/pest
+
+  smoke:
+    name: Browser smoke run
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: noongun_smoke
+          POSTGRES_USER: noongun
+          POSTGRES_PASSWORD: noongun
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noongun -d noongun_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: noongun_smoke
+      DB_USERNAME: noongun
+      DB_PASSWORD: noongun
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-tools
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, pgsql, redis, pcntl, intl, zip, bcmath, gd
+          ini-values: upload_max_filesize=32M, post_max_size=32M
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # Every later step runs with the settings of the smoke run: no address
+      # of a real platform and no key of an LLM provider.
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          grep -Ev '^(#|$)' tests/Browser/smoke.env >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Build frontend assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Migrate and seed the smoke database
+        run: php artisan migrate:fresh --force --no-interaction --seed --seeder=SmokeSeeder
+
+      - name: Start the app
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8090 --no-reload > storage/logs/serve.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:8090/login && exit 0
+            sleep 1
+          done
+          cat storage/logs/serve.log
+          exit 1
+
+      - name: Playwright
+        run: npm run smoke
+
+      - name: Upload screenshots and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-smoke
+          path: |
+            tests/Browser/screenshots
+            tests/Browser/report
+            tests/Browser/results
+            storage/logs/*.log
+          if-no-files-found: warn
+          retention-days: 14

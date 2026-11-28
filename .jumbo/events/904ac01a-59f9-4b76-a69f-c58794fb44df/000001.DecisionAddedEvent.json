@@ -1,0 +1,14 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "904ac01a-59f9-4b76-a69f-c58794fb44df",
+  "version": 1,
+  "timestamp": "2026-11-28T16:14:19.167Z",
+  "payload": {
+    "title": "LinkedIn 404 on delete means already gone",
+    "context": "Issue #35: the documentation says an already deleted post answers 204; 404 is in the error table but unobserved.",
+    "rationale": "The address of the call is fixed in the adapter, so only the post can be missing. 401 and 403 are distinct.",
+    "alternatives": [],
+    "consequences": "A 404 in LinkedIn's error format gives AlreadyGone. Unverified assumption until the spike deletes the same post twice (#31)."
+  },
+  "seq": 1
+}
