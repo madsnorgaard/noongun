@@ -40,6 +40,12 @@ class SmokeSeeder extends Seeder
 
     public const string PASSWORD = 'noongun-smoke';
 
+    public const string LONG_ADDRESS = 'https://example.com/journal/2026/the-hill-from-the-harbour-sixteen-years-of-the-same-photograph-and-what-changed-in-between';
+
+    private const string LONG_TEXT = "I took this picture in 2010, standing on the breakwater with a borrowed camera and no plan for it.\n\nBack then everyone said the harbour would look different in six months. New quays, new cranes, a walkway all the way round. Some of it came. Most of it is still a drawing on a board by the gate, and the board has been repainted twice.\n\nThis week I stood in the same spot again. The hill has not moved, the light is the same at dusk, and the ferry still leaves late. What changed is the row of roofs under the slope, which is longer now, and the number of people who stop to look.";
+
+    private const string LONG_TEXT_ENDING = 'So here is a simple question for anyone who was there in 2010: what do you remember of the plan? Write it under this post. The picture hangs by the till from Saturday, next to the new one.';
+
     private const array PLATFORM_ADDRESSES = [
         'noongun.channels.facebook.graph_url',
         'noongun.channels.facebook.dialog_url',
@@ -194,19 +200,52 @@ class SmokeSeeder extends Seeder
             }
 
             $post = $this->post($pillar, $publishedAt, $variants);
-            $this->place($post, PostState::Published, $user, $publishedAt);
+            $this->publish($post, $user, $publishedAt);
 
             foreach ($post->variants()->get() as $variant) {
-                DB::table('post_variants')->where('id', $variant->id)->update([
-                    'external_id' => 'smoke_'.$variant->id,
-                    'permalink' => 'https://example.com/smoke/'.$variant->id,
-                    'published_at' => $publishedAt,
-                ]);
-
                 if ($variant->channel_id === $page->id) {
                     $this->numbers($variant, $publishedAt, $now, $numbers);
                 }
             }
+        }
+
+        // Added last, so that the posts above keep their ids. Everything
+        // about it is long: the pages must hold it without breaking.
+        $longAt = $now->subDays(2)->setTime(7, 0);
+        $long = $this->post($people, $longAt, [
+            [$page, self::LONG_TEXT."
+
+".self::LONG_TEXT_ENDING],
+            [$profile, self::LONG_TEXT."
+
+If you photograph the hill yourself, go back to the same spot in five years. That is how a record gets built."],
+        ], link: self::LONG_ADDRESS);
+
+        foreach ($long->variants()->get() as $variant) {
+            MediaAttachment::factory()->create([
+                'post_variant_id' => $variant->id,
+                'media_id' => $image->id,
+                'position' => 1,
+                'alt_text' => 'Signal Hill at dusk, seen from the harbour, with the lights of the Bo-Kaap coming on below the slope, the cable station on the mountain behind it and one late ferry crossing the bay in front. Photographed from the breakwater in 2010.',
+            ]);
+        }
+
+        $this->publish($long, $user, $longAt);
+    }
+
+    /**
+     * Places a post as published, with a permalink on each of its texts.
+     */
+    private function publish(Post $post, User $approver, CarbonImmutable $at): void
+    {
+        $this->place($post, PostState::Published, $approver, $at);
+
+        foreach ($post->variants()->get() as $variant) {
+            DB::table('post_variants')->where('id', $variant->id)->update([
+                'external_id' => 'smoke_'.$variant->id,
+                'permalink' => 'https://example.com/smoke/'.$variant->id,
+                'published_at' => $at,
+            ]);
         }
     }
 

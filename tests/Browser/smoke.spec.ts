@@ -48,6 +48,14 @@ function watch(target: Page): void {
     });
 }
 
+// The sidebar is on the page from the width of a tablet. On a phone it
+// opens over the page from a button.
+function mainNavigation(): Locator[] {
+    return (page.viewportSize()?.width ?? 0) >= 768
+        ? [page.getByRole('navigation', { name: 'Main' })]
+        : [];
+}
+
 async function settle(): Promise<void> {
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready);
@@ -74,6 +82,69 @@ async function copyProblems(): Promise<string[]> {
                   `${what}: "${text.slice(Math.max(0, found.index - 30), found.index + 30)}"`,
               ]
             : [];
+    });
+}
+
+// Something sticks out of its box: a text that does not wrap in its column,
+// a row wider than its card, a page that scrolls sideways. A box that clips
+// or scrolls what it holds is left alone, since that is its purpose.
+async function layoutProblems(): Promise<string[]> {
+    return page.evaluate(() => {
+        const found: string[] = [];
+        const root = document.documentElement;
+
+        if (root.scrollWidth > root.clientWidth + 1) {
+            found.push(
+                `the page scrolls sideways by ${root.scrollWidth - root.clientWidth}px`,
+            );
+        }
+
+        const offenders = Array.from(
+            document.querySelectorAll<HTMLElement>('main *'),
+        ).filter((element) => {
+            if (
+                element.clientWidth === 0 ||
+                element.scrollWidth <= element.clientWidth + 1
+            ) {
+                return false;
+            }
+
+            for (
+                let box: HTMLElement | null = element;
+                box !== null && box.tagName !== 'MAIN';
+                box = box.parentElement
+            ) {
+                if (getComputedStyle(box).overflowX !== 'visible') {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        offenders
+            .filter(
+                (element) =>
+                    !offenders.some(
+                        (other) => other !== element && element.contains(other),
+                    ),
+            )
+            .slice(0, 5)
+            .forEach((element) => {
+                const name =
+                    element.closest('[data-test]')?.getAttribute('data-test') ??
+                    element.tagName.toLowerCase();
+                const text = (element.textContent ?? '')
+                    .trim()
+                    .replace(/\s+/g, ' ')
+                    .slice(0, 50);
+
+                found.push(
+                    `${name} is ${element.scrollWidth - element.clientWidth}px too narrow for "${text}"`,
+                );
+            });
+
+        return found;
     });
 }
 
@@ -115,6 +186,7 @@ async function seen(name: string, landmarks: Locator[]): Promise<void> {
 
     expect.soft(problems, `problems on ${name}`).toEqual([]);
     expect.soft(await copyProblems(), `texts on ${name}`).toEqual([]);
+    expect.soft(await layoutProblems(), `layout of ${name}`).toEqual([]);
 }
 
 test.beforeAll(async ({ browser }, testInfo) => {
@@ -180,7 +252,7 @@ test('signing in through the form lands on the dashboard', async () => {
 
     await seen('02-dashboard', [
         page.getByRole('heading', { level: 1, name: 'Signal Hill Coffee' }),
-        page.getByRole('navigation', { name: 'Main' }),
+        ...mainNavigation(),
         page.getByText('Days since the last misfire: 0'),
     ]);
 });
@@ -213,7 +285,7 @@ test('the calendar shows the planned week', async () => {
 
     await seen('05-calendar', [
         page.getByRole('heading', { level: 1 }),
-        page.getByRole('navigation', { name: 'Main' }),
+        ...mainNavigation(),
     ]);
 
     const entries = page.locator(
@@ -261,6 +333,42 @@ test('a draft opens in the editor with its image', async () => {
     await expect
         .soft(page.locator('textarea').first())
         .toHaveValue(/A new lot from Limpopo arrived this morning\./);
+});
+
+test('a published post with long texts, a long address and a long description keeps its columns', async () => {
+    await open('/queue?view=history');
+    await page
+        .locator('main li', { hasText: 'I took this picture in 2010' })
+        .first()
+        .getByRole('link', { name: 'Open' })
+        .click();
+    await page.waitForURL('**/posts/*');
+    await settle();
+    await imagesAreDrawn();
+
+    await seen('06b-published-long', [
+        page.getByRole('heading', { level: 1 }),
+        page.getByText('I took this picture in 2010').first(),
+        page.getByRole('link', { name: 'View on Facebook' }).first(),
+    ]);
+
+    const columns = await page
+        .locator('[data-test^="variant-"]')
+        .evaluateAll((elements) =>
+            elements.map((element) => {
+                const box = element.getBoundingClientRect();
+
+                return { left: box.left, right: box.left + element.scrollWidth };
+            }),
+        );
+
+    expect.soft(columns.length).toBe(2);
+
+    if (columns.length === 2 && columns[1].left > columns[0].left) {
+        expect
+            .soft(columns[0].right, 'the first text runs into the second')
+            .toBeLessThanOrEqual(columns[1].left);
+    }
 });
 
 test('insights show how the published posts did', async () => {

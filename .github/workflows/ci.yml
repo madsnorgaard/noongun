@@ -201,8 +201,8 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Migrate and seed the smoke database
         run: php artisan migrate:fresh --force --no-interaction --seed --seeder=SmokeSeeder

@@ -99,7 +99,7 @@ it('fills one workspace with what the smoke run opens', function () {
             PostState::Scheduled->value => 1,
             PostState::Failed->value => 1,
             PostState::Rejected->value => 1,
-            PostState::Published->value => 7,
+            PostState::Published->value => 8,
         ]);
 
         expect(Channel::query()->count())->toBe(3)
