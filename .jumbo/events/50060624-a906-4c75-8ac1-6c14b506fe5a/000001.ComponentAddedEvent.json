@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "50060624-a906-4c75-8ac1-6c14b506fe5a",
+  "version": 1,
+  "timestamp": "2026-12-04T21:53:24.706Z",
+  "payload": {
+    "name": "Rewrite",
+    "type": "db",
+    "description": "A proposed version of the text of one variant, open until a person takes or dismisses it or a later one replaces it",
+    "responsibility": "Hold a proposed rewrite",
+    "path": "app/Domain/Drafting/Models/Rewrite.php",
+    "status": "active"
+  },
+  "seq": 1
+}

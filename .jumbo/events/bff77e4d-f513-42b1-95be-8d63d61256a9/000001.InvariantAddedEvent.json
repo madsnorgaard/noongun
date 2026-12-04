@@ -1,0 +1,12 @@
+{
+  "type": "InvariantAddedEvent",
+  "aggregateId": "bff77e4d-f513-42b1-95be-8d63d61256a9",
+  "version": 1,
+  "timestamp": "2026-12-04T21:58:37.489Z",
+  "payload": {
+    "title": "A rewrite never writes a text",
+    "description": "The result of a rewrite run is kept only as a Rewrite proposal next to the variant (StoreRewrite). Nothing in the drafting code creates or writes a PostVariant or changes a post or its state; a person takes the proposal and saves it through SaveDraft like any edit.",
+    "rationale": "Rule 1: nothing publishes without approval, and a model must not be the last editor of a text. Held by GeneratedPostsStayDraftsTest and RewriteTextTest."
+  },
+  "seq": 1
+}

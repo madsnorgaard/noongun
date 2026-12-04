@@ -1,0 +1,19 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "55d564c5-02e4-40a4-a56f-f6428900eb37",
+  "version": 1,
+  "timestamp": "2026-12-04T21:53:23.344Z",
+  "payload": {
+    "title": "Rewrite on demand is a draft run whose result is a proposal (#47, ADR 0019)",
+    "context": "A draft could only be changed by typing. A rewrite in a direction, with humour available, must not weaken rule 1 or put jokes where they do harm.",
+    "rationale": "A rewrite goes through StartDraftRuns with source rewrite, so limits, cost, retry, recovery and stop are shared. StoreRewrite keeps the answer as a Rewrite row next to the variant; the text, the post and its state are untouched until a person takes it and saves. Prompt v4 carries a RewriteOrder; a version that makes nothing of it is refused before anything is spent. Cheekier is asked for each time and a serious pillar never gets humour.",
+    "alternatives": [
+      "Create a second draft post with the new text",
+      "Write the new text over the old one",
+      "Rewrite all channels in one call",
+      "A standing tone dial on the workspace"
+    ],
+    "consequences": "New table rewrites and column pillars.serious. Default prompt version is v4. A rewrite uses one draft run of the day and waits while anything else is drafted."
+  },
+  "seq": 1
+}
