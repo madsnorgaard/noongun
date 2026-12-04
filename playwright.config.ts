@@ -25,5 +25,19 @@ export default defineConfig({
     projects: [
         { name: 'light', use: { colorScheme: 'light' } },
         { name: 'dark', use: { colorScheme: 'dark' } },
+        // Firefox sizes grid columns differently from Chromium, and a window
+        // of this width puts two channel columns beside the sidebar.
+        {
+            name: 'firefox',
+            use: {
+                browserName: 'firefox',
+                colorScheme: 'dark',
+                viewport: { width: 1280, height: 900 },
+            },
+        },
+        {
+            name: 'phone',
+            use: { colorScheme: 'light', viewport: { width: 390, height: 844 } },
+        },
     ],
 });

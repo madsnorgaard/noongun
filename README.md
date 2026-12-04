@@ -1770,11 +1770,13 @@ its own.
 ### Browser smoke run
 
 A feature test proves what a page is given, not that it can be opened. The
-smoke run opens the main pages in Chromium with Playwright: it signs in
+smoke run opens the main pages in a browser with Playwright: it signs in
 through the form, then opens the dashboard, the queue, its history, the
-calendar, a draft with an image in the editor, Insights, Channels and an
-address that does not exist. Each page is opened in light and in dark mode.
-A page fails the run when:
+calendar, a draft with an image in the editor, a published post whose texts,
+web address and image description are all long, Insights, Channels and an
+address that does not exist. Each page is opened four times: in Chromium in
+light and in dark mode, in Firefox at the width of a laptop window, and in
+Chromium at the width of a phone. A page fails the run when:
 
 - the server answers 500 or higher, or anything else than expected
 - the browser console shows an error, or a script throws
@@ -1783,11 +1785,13 @@ A page fails the run when:
 - a heading or a seeded text that belongs on the page is not visible
 - its text holds a contraction, an em dash or two sentences without a space
   between them
+- something sticks out of its box: a text that does not wrap in its column,
+  a row wider than its card, or a page that scrolls sideways
 
 Run it with:
 
 ```sh
-npx playwright install chromium   # once, and again after Playwright is updated
+npx playwright install chromium firefox   # once, and again after Playwright is updated
 ./dev smoke
 ```
 

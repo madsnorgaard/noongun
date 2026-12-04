@@ -249,6 +249,18 @@
         @apply bg-background text-body text-foreground;
     }
 
+    /*
+     * A grid that names no columns gets one column that is as wide as the
+     * grid and no wider. Left to the browser the column is "auto", and
+     * Firefox then makes it as wide as the longest thing in it that does
+     * not wrap, such as a long web address cut short with an ellipsis: the
+     * text beside it stops wrapping and runs over the next column.
+     */
+    .grid,
+    .inline-grid {
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
     /* Anything that can take focus and does not draw its own ring. */
     :where(
         a,
