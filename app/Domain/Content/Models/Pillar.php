@@ -24,10 +24,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string|null $description
  * @property int $weekly_target
+ * @property bool $serious whether its posts are never given humour, whatever is asked
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'description', 'weekly_target'])]
+#[Fillable(['name', 'description', 'weekly_target', 'serious'])]
 #[UseFactory(PillarFactory::class)]
 #[UsePolicy(ContentPolicy::class)]
 class Pillar extends Model
@@ -40,6 +41,7 @@ class Pillar extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'weekly_target' => 0,
+        'serious' => false,
     ];
 
     /**
@@ -49,6 +51,7 @@ class Pillar extends Model
     {
         return [
             'weekly_target' => 'integer',
+            'serious' => 'boolean',
         ];
     }
 
