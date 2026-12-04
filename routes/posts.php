@@ -4,6 +4,7 @@ use App\Http\Controllers\Posts\CalendarController;
 use App\Http\Controllers\Posts\PostController;
 use App\Http\Controllers\Posts\PostTransitionController;
 use App\Http\Controllers\Posts\QueueController;
+use App\Http\Controllers\Posts\RewriteController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -27,5 +28,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('posts/{post}/unschedule', [PostTransitionController::class, 'unschedule'])->name('posts.unschedule');
         Route::post('posts/{post}/return-to-draft', [PostTransitionController::class, 'returnToDraft'])->name('posts.reopen');
         Route::post('posts/{post}/retry', [PostTransitionController::class, 'retry'])->name('posts.retry');
+
+        // Rewrites of a text of a draft. Asking for one may cost money, so
+        // it is limited like starting a proposal.
+        Route::where(['variant' => '[0-9]{1,18}', 'rewrite' => '[0-9]{1,18}'])->group(function () {
+            Route::post('posts/{post}/variants/{variant}/rewrite', [RewriteController::class, 'store'])
+                ->middleware('throttle:proposals')
+                ->name('posts.rewrites.store');
+            Route::post('posts/{post}/rewrites/{rewrite}/take', [RewriteController::class, 'take'])->name('posts.rewrites.take');
+            Route::post('posts/{post}/rewrites/{rewrite}/dismiss', [RewriteController::class, 'dismiss'])->name('posts.rewrites.dismiss');
+        });
     });
 });
