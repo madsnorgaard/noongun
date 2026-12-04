@@ -22,6 +22,10 @@ export const voice = {
      * time and the day it went out: "Fired at 12:00 on Wed 25 Nov 2026."
      */
     firedAt: 'Fired at',
+    /** While another version of a text is being written. */
+    reloading: 'Reloading.',
+    /** Next to a proposed rewrite, beside the two plain buttons. */
+    secondShot: 'Second shot. Keep the one that lands.',
 } as const;
 
 /**

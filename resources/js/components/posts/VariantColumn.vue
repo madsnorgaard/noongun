@@ -519,6 +519,7 @@ function describedBy(...ids: (string | false)[]): string | undefined {
                     </template>
                 </span>
             </div>
+            <slot name="rewrite" />
         </div>
 
         <VariantImages

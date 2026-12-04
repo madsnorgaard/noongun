@@ -177,3 +177,30 @@ export type CalendarDay = {
     today: boolean;
     posts: CalendarEntry[];
 };
+
+/** What can be asked of a rewrite, and what each text of the post has. */
+export type RewriteOptions = {
+    can: boolean;
+    directions: { value: string; label: string; offered: boolean }[];
+    /** The name of the pillar when it is serious, which rules out cheek. */
+    serious_pillar: string | null;
+    max_line: number;
+    texts: Record<number, RewriteOfText>;
+};
+
+export type RewriteOfText = {
+    state: 'idle' | 'writing' | 'ready' | 'failed';
+    /** A mark of the saved text, sent back when a rewrite is asked for. */
+    seen: string;
+    /** What was asked for, in words, while it is written or after it failed. */
+    asked: string | null;
+    failure: string | null;
+    proposal: {
+        id: number;
+        body: string;
+        asked: string | null;
+        what_changed: string | null;
+        /** The text was edited after the rewrite was asked for. */
+        stale: boolean;
+    } | null;
+};

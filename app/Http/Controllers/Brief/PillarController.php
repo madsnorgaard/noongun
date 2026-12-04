@@ -31,6 +31,7 @@ class PillarController extends Controller
                 'name' => $pillar->name,
                 'description' => $pillar->description,
                 'weekly_target' => $pillar->weekly_target,
+                'serious' => $pillar->serious,
                 // Shown before a pillar is deleted: these lose their pillar.
                 'ideas_count' => (int) $pillar->getAttribute('ideas_count'),
                 'posts_count' => (int) $pillar->getAttribute('posts_count'),

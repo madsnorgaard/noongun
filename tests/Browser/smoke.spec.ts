@@ -263,6 +263,50 @@ test('a draft opens in the editor with its image', async () => {
         .toHaveValue(/A new lot from Limpopo arrived this morning\./);
 });
 
+test('another version of a text waits under it, and taking it fills the text field', async () => {
+    await open('/posts/1');
+    await settle();
+
+    const proposal = page.locator('[data-test^="rewrite-proposal-"]').first();
+    const second = page.locator('[data-test="text-2"], [data-test^="text-"]').last();
+
+    await second.getByRole('button', { name: 'Rewrite this text' }).click();
+
+    await seen('06a-rewrite-directions', [
+        second.getByRole('button', { name: 'Shorter' }),
+        second.getByRole('button', { name: 'Cheekier' }),
+        second.getByLabel('Or say it in one line'),
+    ]);
+
+    await seen('06b-rewrite-proposal', [
+        proposal.getByRole('heading', { name: 'Another version: Cheekier' }),
+        proposal.getByText('That is assuming the roaster leaves any of it'),
+        proposal.getByText('What changed: Shorter'),
+        proposal.getByText('Second shot. Keep the one that lands.'),
+        proposal.getByRole('button', { name: 'Keep mine' }),
+    ]);
+
+    // The same proposal is taken in every project of the run, so the
+    // press must not settle it on the server: the answer is given here,
+    // as the server gives it, and the page loads the post again.
+    await page.route('**/posts/1/rewrites/*/take', (route) =>
+        route.fulfill({ status: 303, headers: { location: '/posts/1' } }),
+    );
+
+    await proposal.getByRole('button', { name: 'Use this text' }).click();
+    await settle();
+    await page.unroute('**/posts/1/rewrites/*/take');
+
+    await expect
+        .soft(page.locator('textarea').first())
+        .toHaveValue(/That is assuming the roaster leaves any of it for you\./);
+
+    await seen('06c-rewrite-taken', [
+        proposal.getByText('Taking it replaces what is in the text field now'),
+    ]);
+
+});
+
 test('insights show how the published posts did', async () => {
     await open('/insights');
 

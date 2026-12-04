@@ -44,12 +44,14 @@ type PillarFields = {
     name: string;
     description: string;
     weekly_target: number;
+    serious: boolean;
 };
 
 const adding = useForm<PillarFields>({
     name: '',
     description: '',
     weekly_target: 1,
+    serious: false,
 });
 
 const editing = ref<number | null>(null);
@@ -57,6 +59,7 @@ const changing = useForm<PillarFields>({
     name: '',
     description: '',
     weekly_target: 0,
+    serious: false,
 });
 
 const toDelete = ref<Pillar | null>(null);
@@ -82,6 +85,7 @@ function startEdit(pillar: Pillar): void {
     changing.name = pillar.name;
     changing.description = pillar.description ?? '';
     changing.weekly_target = pillar.weekly_target;
+    changing.serious = pillar.serious;
 }
 
 function saveEdit(): void {
@@ -245,6 +249,26 @@ const consequence = computed(() => {
                                 :message="changing.errors.description"
                             />
                         </div>
+                        <label
+                            class="flex items-start gap-3"
+                            :for="`pillar-serious-${pillar.id}`"
+                        >
+                            <input
+                                :id="`pillar-serious-${pillar.id}`"
+                                v-model="changing.serious"
+                                type="checkbox"
+                                class="mt-0.5 size-5 shrink-0 accent-primary"
+                            />
+                            <span class="grid gap-0.5">
+                                <span>A serious pillar: no jokes</span>
+                                <span class="text-sm text-muted-foreground">
+                                    Its posts are written without humour, and
+                                    a rewrite is never offered as "Cheekier".
+                                    For what is no laughing matter to the
+                                    people in the story.
+                                </span>
+                            </span>
+                        </label>
                         <div class="flex flex-wrap gap-2">
                             <Button
                                 type="submit"
@@ -280,6 +304,13 @@ const consequence = computed(() => {
                                 class="max-w-[72ch] text-base break-words whitespace-pre-line"
                             >
                                 {{ pillar.description }}
+                            </p>
+                            <p
+                                v-if="pillar.serious"
+                                class="text-sm text-muted-foreground"
+                                :data-test="`pillar-serious-${pillar.id}`"
+                            >
+                                Serious: no jokes in its posts.
                             </p>
                         </div>
 
@@ -384,6 +415,26 @@ const consequence = computed(() => {
                 </p>
                 <InputError :message="adding.errors.description" />
             </div>
+                        <label
+                            class="flex items-start gap-3"
+                            for="new-pillar-serious"
+                        >
+                            <input
+                                id="new-pillar-serious"
+                                v-model="adding.serious"
+                                type="checkbox"
+                                class="mt-0.5 size-5 shrink-0 accent-primary"
+                            />
+                            <span class="grid gap-0.5">
+                                <span>A serious pillar: no jokes</span>
+                                <span class="text-sm text-muted-foreground">
+                                    Its posts are written without humour, and
+                                    a rewrite is never offered as "Cheekier".
+                                    For what is no laughing matter to the
+                                    people in the story.
+                                </span>
+                            </span>
+                        </label>
             <Button
                 type="submit"
                 class="w-fit"

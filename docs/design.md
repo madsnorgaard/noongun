@@ -261,6 +261,8 @@ Where it may stand:
 - a line of history about something that already went well
 - the page for an address that leads nowhere
 - the label of a choice nobody has to make
+- a line of waiting, and a line beside a choice between two things that are
+  both fine
 
 Where it never stands:
 
@@ -291,6 +293,8 @@ of them. A new one is added to that file and to this table in the same change;
 | The dashboard, in the Queue card | "Days since the last misfire: 14" | `pages/Dashboard.vue` |
 | The same place, for a workspace without one | "No misfire on record." | `pages/Dashboard.vue` |
 | The page for an address that leads nowhere | "Nothing on this hill." | `pages/errors/NotFound.vue` |
+| Under a text of a draft, while another version of it is being written, before the plain sentence | "Reloading." | `components/posts/RewritePanel.vue` |
+| Next to a proposed rewrite, beside "Use this text" and "Keep mine" | "Second shot. Keep the one that lands." | `components/posts/RewritePanel.vue` |
 
 Notes on each:
 

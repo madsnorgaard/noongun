@@ -14,6 +14,7 @@ import PostNumbers from '@/components/insights/PostNumbers.vue';
 import InputError from '@/components/InputError.vue';
 import PostStateBadge from '@/components/posts/PostStateBadge.vue';
 import PostTexts from '@/components/posts/PostTexts.vue';
+import RewritePanel from '@/components/posts/RewritePanel.vue';
 import VariantColumn from '@/components/posts/VariantColumn.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,6 +54,8 @@ import type {
     Post,
     PostOrigin,
     UploadRules,
+    RewriteOfText,
+    RewriteOptions,
 } from '@/types/posts';
 import type { PostInsights, Reading } from '@/types/insights';
 
@@ -122,6 +125,8 @@ const props = defineProps<{
     /** How the texts that are on a platform did. Null before that. */
     insights: PostInsights | null;
     reading: Reading | null;
+    /** Rewrites of the texts of this post. Null for a new post. */
+    rewrites: RewriteOptions | null;
 }>();
 
 type VariantFields = {
@@ -570,6 +575,46 @@ function othersFor(channelId: number): {
 }
 
 // The text of a channel as it is saved, to tell what is new in its column.
+// The rewrites of the saved text of a channel: there are none for a text
+// that is not saved yet or that is already on its platform.
+function rewriteFor(
+    channelId: number,
+): { variantId: number; text: RewriteOfText } | null {
+    const saved = savedVariant(channelId);
+    const text = saved ? props.rewrites?.texts[saved.id] : undefined;
+
+    if (!saved || !text) {
+        return null;
+    }
+
+    return text.state === 'idle' && !props.rewrites?.can
+        ? null
+        : { variantId: saved.id, text };
+}
+
+// The text a taken rewrite replaced in the field, by channel, so that it
+// can be put back while the new one is still what the field holds.
+const replacedByRewrite = ref<
+    Record<number, { earlier: string; taken: string }>
+>({});
+
+function takeRewrite(variant: VariantFields, body: string): void {
+    replacedByRewrite.value[variant.channel_id] = {
+        earlier: variant.body,
+        taken: body,
+    };
+    variant.body = body;
+}
+
+function restoreText(variant: VariantFields): void {
+    const replaced = replacedByRewrite.value[variant.channel_id];
+
+    if (replaced) {
+        variant.body = replaced.earlier;
+        delete replacedByRewrite.value[variant.channel_id];
+    }
+}
+
 function savedVariant(channelId: number) {
     return props.post?.variants.find(
         (variant) => variant.channel_id === channelId && !variant.published,
@@ -1253,7 +1298,45 @@ const locked = computed(() => {
                                     (uploadsRunning[column.variant.channel_id] =
                                         count)
                             "
-                        />
+                        >
+                            <template
+                                v-if="
+                                    post &&
+                                    rewrites &&
+                                    rewriteFor(column.variant.channel_id)
+                                "
+                                #rewrite
+                            >
+                                <RewritePanel
+                                    :post-id="post.id"
+                                    :variant-id="
+                                        rewriteFor(column.variant.channel_id)!
+                                            .variantId
+                                    "
+                                    :channel-name="column.option.display_name"
+                                    :max-length="column.option.max_body_length"
+                                    :options="rewrites"
+                                    :text="
+                                        rewriteFor(column.variant.channel_id)!
+                                            .text
+                                    "
+                                    :unsaved="form.isDirty"
+                                    :restorable="
+                                        replacedByRewrite[
+                                            column.variant.channel_id
+                                        ] !== undefined &&
+                                        replacedByRewrite[
+                                            column.variant.channel_id
+                                        ]?.taken === column.variant.body
+                                    "
+                                    @take="
+                                        (body: string) =>
+                                            takeRewrite(column.variant, body)
+                                    "
+                                    @restore="restoreText(column.variant)"
+                                />
+                            </template>
+                        </VariantColumn>
                     </div>
 
                     <section

@@ -6,6 +6,7 @@ use App\Domain\Workspaces\Role;
 use App\Http\Requests\Brief\SavePillarRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/../../Support/members.php';
@@ -47,6 +48,7 @@ describe('list', function () {
                     'name' => 'Roast',
                     'description' => 'How it is made.',
                     'weekly_target' => 2,
+                    'serious' => false,
                     'ideas_count' => 2,
                     'posts_count' => 0,
                 ])
@@ -219,5 +221,37 @@ describe('another workspace', function () {
         expect($row->name)->toBe('Harbour notes')
             ->and($row->weekly_target)->toBe(3)
             ->and($row->workspace_id)->toBe($this->workspace->id);
+    });
+});
+
+describe('a serious pillar', function () {
+    it('is not serious unless that is said, and can be marked and unmarked', function () {
+        $this->actingAs($this->owner)->post(route('pillars.store'), pillarPayload(['name' => 'Plain']));
+        $this->actingAs($this->owner)->post(route('pillars.store'), pillarPayload(['name' => 'The settlement', 'serious' => true]));
+
+        $plain = DB::table('pillars')->where('name', 'Plain')->sole();
+        $serious = DB::table('pillars')->where('name', 'The settlement')->sole();
+
+        expect($plain->serious)->toBeFalse()
+            ->and($serious->serious)->toBeTrue();
+
+        $this->actingAs($this->owner)
+            ->put(route('pillars.update', $serious->id), pillarPayload(['name' => 'The settlement', 'serious' => false]))
+            ->assertSessionHasNoErrors();
+
+        expect(DB::table('pillars')->where('id', $serious->id)->value('serious'))->toBeFalse();
+    });
+
+    it('is shown as such on the page', function () {
+        pillarIn($this->workspace, ['name' => 'The settlement', 'serious' => true]);
+
+        $this->actingAs($this->owner)->get(route('pillars.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('pillars.0.serious', true));
+    });
+
+    it('refuses a mark that is neither yes nor no', function () {
+        $this->actingAs($this->owner)
+            ->post(route('pillars.store'), pillarPayload(['serious' => 'perhaps']))
+            ->assertSessionHasErrors('serious');
     });
 });

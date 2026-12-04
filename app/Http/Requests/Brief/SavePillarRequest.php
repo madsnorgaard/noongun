@@ -39,6 +39,8 @@ class SavePillarRequest extends FormRequest
             ],
             'description' => ['nullable', 'string', 'max:'.self::MAX_DESCRIPTION_LENGTH],
             'weekly_target' => ['required', 'integer', 'min:0', 'max:'.self::MAX_WEEKLY_TARGET],
+            // Posts of a serious pillar are never given humour.
+            'serious' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -64,7 +66,7 @@ class SavePillarRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, description: string|null, weekly_target: int}
+     * @return array{name: string, description: string|null, weekly_target: int, serious: bool}
      */
     public function pillarAttributes(): array
     {
@@ -76,6 +78,7 @@ class SavePillarRequest extends FormRequest
             'name' => is_string($name) ? trim($name) : '',
             'description' => is_string($description) && trim($description) !== '' ? trim($description) : null,
             'weekly_target' => is_numeric($target) ? (int) $target : 0,
+            'serious' => $this->boolean('serious'),
         ];
     }
 }
