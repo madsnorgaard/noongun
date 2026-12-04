@@ -102,9 +102,23 @@ async function layoutProblems(): Promise<string[]> {
         const offenders = Array.from(
             document.querySelectorAll<HTMLElement>('main *'),
         ).filter((element) => {
+            // A row may reach into the padding of its card on purpose,
+            // with a negative margin, so that its highlight has some air.
+            const onPurpose = Math.max(
+                0,
+                ...Array.from(element.children, (child) =>
+                    Math.abs(
+                        Math.min(
+                            0,
+                            parseFloat(getComputedStyle(child).marginRight),
+                        ),
+                    ),
+                ),
+            );
+
             if (
                 element.clientWidth === 0 ||
-                element.scrollWidth <= element.clientWidth + 1
+                element.scrollWidth <= element.clientWidth + onPurpose + 1
             ) {
                 return false;
             }

@@ -213,12 +213,8 @@ class SmokeSeeder extends Seeder
         // about it is long: the pages must hold it without breaking.
         $longAt = $now->subDays(2)->setTime(7, 0);
         $long = $this->post($people, $longAt, [
-            [$page, self::LONG_TEXT."
-
-".self::LONG_TEXT_ENDING],
-            [$profile, self::LONG_TEXT."
-
-If you photograph the hill yourself, go back to the same spot in five years. That is how a record gets built."],
+            [$page, self::LONG_TEXT."\n\n".self::LONG_TEXT_ENDING],
+            [$profile, self::LONG_TEXT."\n\nIf you photograph the hill yourself, go back to the same spot in five years. That is how a record gets built."],
         ], link: self::LONG_ADDRESS);
 
         foreach ($long->variants()->get() as $variant) {
