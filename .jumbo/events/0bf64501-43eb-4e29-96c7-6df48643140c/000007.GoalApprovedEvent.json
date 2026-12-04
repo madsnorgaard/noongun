@@ -1,0 +1,11 @@
+{
+  "type": "GoalApprovedEvent",
+  "aggregateId": "0bf64501-43eb-4e29-96c7-6df48643140c",
+  "version": 7,
+  "timestamp": "2026-12-04T22:17:27.310Z",
+  "payload": {
+    "status": "approved",
+    "approvedAt": "2026-12-04T22:17:27.310Z"
+  },
+  "seq": 7
+}
