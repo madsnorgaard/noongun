@@ -1,0 +1,28 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "96361a05-304d-47a5-b4c5-86fb89af8568",
+  "version": 1,
+  "timestamp": "2026-12-04T20:08:20.691Z",
+  "payload": {
+    "title": "Layout holds long content everywhere (#45)",
+    "objective": "No page breaks on long content: every text wraps in its column in Chromium and Firefox, at the width of a desktop, a laptop window and a phone, and the smoke run fails when something sticks out of its box.",
+    "successCriteria": [
+      "A grid without named columns cannot grow wider than itself, by one base rule",
+      "The smoke seeder has a published post with long texts, a long web address and a long image description",
+      "The smoke run fails on any page where something sticks out of its box or the page scrolls sideways",
+      "The smoke run opens every page in Firefox and at the width of a phone",
+      "Every layout problem the wider run finds is fixed",
+      "The post page is checked on the home server in Firefox"
+    ],
+    "scopeIn": [
+      "app.css",
+      "SmokeSeeder",
+      "smoke.spec.ts",
+      "playwright.config.ts"
+    ],
+    "scopeOut": [],
+    "status": "defined",
+    "branch": "fix/layout-overflow"
+  },
+  "seq": 1
+}

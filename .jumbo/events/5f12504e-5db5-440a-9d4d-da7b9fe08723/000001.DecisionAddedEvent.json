@@ -1,0 +1,16 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "5f12504e-5db5-440a-9d4d-da7b9fe08723",
+  "version": 1,
+  "timestamp": "2026-12-04T20:08:21.918Z",
+  "payload": {
+    "title": "Implicit grid columns cannot outgrow the grid (#45)",
+    "context": "A grid that names no columns has one auto column. Firefox sizes it by the widest content that does not wrap, such as a truncated web address with w-fit, so a text beside it stopped wrapping and ran over the next column. About 250 grids in the app name no columns.",
+    "rationale": "One rule in the base layer, grid-auto-columns: minmax(0, 1fr) on .grid and .inline-grid, fixes the whole class and needs nothing from a new page. The smoke run holds it: it runs in Firefox and at phone width too, and fails when anything sticks out of its box.",
+    "alternatives": [
+      "Add grid-cols-1 to each grid that holds a truncated child, which the next page would forget"
+    ],
+    "consequences": "A grid that should flow in content-sized columns must say so with auto-cols-auto. The smoke run takes about twice as long."
+  },
+  "seq": 1
+}
