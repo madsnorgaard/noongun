@@ -390,6 +390,7 @@ test('another version of a text waits under it, and taking it fills the text fie
     await seen('06c-rewrite-taken', [
         proposal.getByText('Taking it replaces what is in the text field now'),
     ]);
+});
 
 test('a published post with long texts, a long address and a long description keeps its columns', async () => {
     await open('/queue?view=history');
@@ -424,6 +425,7 @@ test('a published post with long texts, a long address and a long description ke
         expect
             .soft(columns[0].right, 'the first text runs into the second')
             .toBeLessThanOrEqual(columns[1].left);
+    }
 });
 
 test('insights show how the published posts did', async () => {
