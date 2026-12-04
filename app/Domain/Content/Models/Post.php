@@ -11,6 +11,7 @@ use App\Domain\Drafting\Models\DraftRun;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Models\Workspace;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostFactory;
 use DateTimeInterface;
@@ -62,6 +63,8 @@ class Post extends Model
 
     /** @use HasFactory<PostFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /** Attributes that only the transition methods may change. */
     private const GUARDED_BY_TRANSITIONS = ['state', 'approved_by', 'approved_at', 'publish_round', 'publish_step', 'failed_at'];

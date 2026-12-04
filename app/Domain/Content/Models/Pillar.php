@@ -4,6 +4,7 @@ namespace App\Domain\Content\Models;
 
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\PillarFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -36,6 +37,8 @@ class Pillar extends Model
 
     /** @use HasFactory<PillarFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /** @var array<string, mixed> */
     protected $attributes = [

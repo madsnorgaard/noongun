@@ -14,6 +14,7 @@ use App\Domain\Drafting\PromptRenderer;
 use App\Domain\Insights\ChannelPolling;
 use App\Domain\Insights\ResumePollingOfConnectedChannel;
 use App\Domain\Workspaces\CurrentWorkspace;
+use App\Support\Database\UtcPostgresConnection;
 use App\Support\Health\CheckBackingServices;
 use App\Support\Health\CheckImageEngine;
 use App\Support\PasswordConfirmation;
@@ -22,6 +23,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -40,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Rule 7: a date bound to a query is converted to UTC first.
+        Connection::resolverFor('pgsql', fn (mixed $connection, string $database, string $prefix, array $config): UtcPostgresConnection => new UtcPostgresConnection($connection, $database, $prefix, $config));
+
         $this->app->scoped(CurrentWorkspace::class);
         $this->app->singleton(ChannelManager::class);
         $this->app->scoped(DraftGenerators::class);

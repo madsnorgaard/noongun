@@ -6,6 +6,7 @@ use App\Domain\Drafting\CredentialScope;
 use App\Domain\Drafting\Models\Concerns\HoldsEncryptedKey;
 use App\Domain\Drafting\Policies\LlmCredentialPolicy;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\LlmCredentialFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -51,6 +52,7 @@ class LlmCredential extends Model
     use HasFactory;
 
     use HoldsEncryptedKey;
+    use StoresTimesInUtc;
 
     protected static function booted(): void
     {

@@ -3,6 +3,7 @@
 namespace App\Domain\Drafting\Models;
 
 use App\Domain\Drafting\CredentialScope;
+use App\Support\Database\StoresTimesInUtc;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,8 @@ use LogicException;
 #[Table('draft_runs')]
 class InstanceKeyRun extends Model
 {
+    use StoresTimesInUtc;
+
     protected static function booted(): void
     {
         static::addGlobalScope('instance_key', function (Builder $query): void {
