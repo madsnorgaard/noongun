@@ -1,0 +1,18 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "357920d9-3d38-4a69-a69b-2c86e3b942f1",
+  "version": 1,
+  "timestamp": "2026-12-04T23:35:04.100Z",
+  "payload": {
+    "title": "A move on the calendar changes the day and keeps the approval (ADR 0020)",
+    "context": "Issue #51: a post is moved to another day by dragging it on the calendar. Rule 1 (nothing publishes without approval), rule 7 (UTC stored, workspace clock shown) and ADR 0004 (one firing time, one set of checks) are close by.",
+    "rationale": "A drop carries a day; MovePostToDay keeps the time of day on the clock of the workspace and never changes the state. A scheduled post is moved through SchedulePost so the checks on a firing time exist once. The approval covers texts, links and images, which cannot change while approved, and SchedulePost already moved a scheduled post without a new approval. The request carries PostPresenter::version() so a stale page cannot move a post. Every movable post has a Move button so dragging is never the only way.",
+    "alternatives": [
+      "Return a moved post to draft so it must be approved again",
+      "Send an instant from the browser instead of a day",
+      "A second scheduling path for the calendar"
+    ],
+    "consequences": "A post can only be moved to a day on the page. A draft without a time is not on the calendar. A draft cannot be moved to a time that has passed."
+  },
+  "seq": 1
+}

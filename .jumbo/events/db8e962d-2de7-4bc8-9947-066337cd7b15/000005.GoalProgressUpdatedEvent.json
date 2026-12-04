@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "db8e962d-2de7-4bc8-9947-066337cd7b15",
+  "version": 5,
+  "timestamp": "2026-12-04T23:35:05.255Z",
+  "payload": {
+    "taskDescription": "MovePostToDay action, posts.move route and PostPolicy::move; calendar entries carry movable and version"
+  },
+  "seq": 5
+}
