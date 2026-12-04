@@ -159,6 +159,13 @@ Four things to know when operating it:
 - **Calendar** (`/calendar`) shows a week or a month in the timezone of the
   workspace. A draft or an approved post with a planned time is drawn with a
   dashed outline: it is a plan and does not go out until it is scheduled.
+  A draft with a time, an approved post and a scheduled post can be moved to
+  another day: drag it there, or use its Move button, which works from the
+  keyboard and on a phone. The post keeps its time of day and its state. A
+  scheduled post stays scheduled and approved, and a draft is never approved
+  by being moved. A day on which that time has passed, or lies after the end
+  of the access to a channel, refuses the post with the reason, and the post
+  stays where it was (ADR 0020).
 - **Editor** (`/posts/{id}`) is where a post is written: one text per channel,
   an optional link and an optional planned time. Each channel is a column with
   its own count against the limit of its platform. The columns stand next to
@@ -1777,7 +1784,8 @@ its own.
 A feature test proves what a page is given, not that it can be opened. The
 smoke run opens the main pages in a browser with Playwright: it signs in
 through the form, then opens the dashboard, the queue, its history, the
-calendar, a draft with an image in the editor, a published post whose texts,
+calendar, where it drags a scheduled post to another day and moves it
+back with its Move button, a draft with an image in the editor, a published post whose texts,
 web address and image description are all long, Insights, Channels and an
 address that does not exist. Each page is opened four times: in Chromium in
 light and in dark mode, in Firefox at the width of a laptop window, and in
