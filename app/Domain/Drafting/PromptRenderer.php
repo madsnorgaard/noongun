@@ -24,8 +24,8 @@ use Illuminate\Contracts\View\Factory;
  * and has no model to reach through. Templates print with {!! !!}: the text
  * goes to a model, not to a browser, and must not be HTML-escaped.
  *
- * Example posts and the list of posts planned alongside are the one
- * exception to "as written". They are whole texts and first lines of posts,
+ * Example posts, the list of posts planned alongside and the texts of a
+ * rewrite are the exception to "as written". They are whole texts and first lines of posts,
  * placed inside an element of the prompt, so anything in them that could
  * open or close an element is made harmless first (asData()): a text can
  * say what it likes, but it cannot leave its element. The brief, the
@@ -58,6 +58,18 @@ class PromptRenderer
             $post,
         ), $data['also_planned']);
 
+        if ($data['rewrite'] !== null) {
+            $data['rewrite'] = [
+                'current' => self::asData($data['rewrite']['current']),
+                'direction' => $data['rewrite']['direction'],
+                'line' => $data['rewrite']['line'] !== null ? self::asAttribute($data['rewrite']['line']) : null,
+                'other_texts' => array_map(fn (array $text): array => [
+                    'platform' => self::asAttribute($text['platform']),
+                    'body' => self::asData($text['body']),
+                ], $data['rewrite']['other_texts']),
+            ];
+        }
+
         $user = self::tidy($this->views->make($views['user'], $data)->render());
 
         return new RenderedPrompt(
@@ -65,7 +77,28 @@ class PromptRenderer
             user: $user,
             version: $version,
             marksPerformance: $this->tellsWhichDidWell($views['user'], $data, $user),
+            carriesRewrite: $this->makesSomethingOfTheRewrite($views['user'], $data, $user),
         );
+    }
+
+    /**
+     * Whether the template made anything of the rewrite the request asks
+     * for: whether the same request without it renders to another text. A
+     * version from before rewrites would write a new post and pay for it,
+     * so a rewrite is not started on one.
+     *
+     * @param  view-string  $view
+     * @param  array<string, mixed>  $data
+     */
+    private function makesSomethingOfTheRewrite(string $view, array $data, string $rendered): bool
+    {
+        if (($data['rewrite'] ?? null) === null) {
+            return false;
+        }
+
+        $data['rewrite'] = null;
+
+        return self::tidy($this->views->make($view, $data)->render()) !== $rendered;
     }
 
     /**

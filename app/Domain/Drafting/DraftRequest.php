@@ -10,8 +10,9 @@ use InvalidArgumentException;
  * It holds plain values, never models, so that everything a provider can be
  * sent is visible here: the brief, the voice rules, the pillar, the idea or
  * a source URL, the target channels with their limits, texts the workspace
- * approved earlier as examples, and a few words about the other posts of
- * the same week. No tokens, no user data, nothing of another workspace. Build it with
+ * approved earlier as examples, a few words about the other posts of
+ * the same week, and for a rewrite the text as it stands and the direction
+ * to take it in. No tokens, no user data, nothing of another workspace. Build it with
  * Actions\BuildDraftRequest; PromptRenderer turns it into the prompt.
  */
 final readonly class DraftRequest
@@ -47,6 +48,8 @@ final readonly class DraftRequest
         public ?string $sourceUrl = null,
         array $examples = [],
         array $alsoPlanned = [],
+        public bool $pillarIsSerious = false,
+        public ?RewriteOrder $rewrite = null,
     ) {
         $channels = array_values($channels);
         $ids = array_map(fn (TargetChannel $channel): int => $channel->channelId, $channels);
@@ -87,6 +90,8 @@ final readonly class DraftRequest
             $this->sourceUrl,
             $examples,
             $alsoPlanned,
+            $this->pillarIsSerious,
+            $this->rewrite,
         );
     }
 
@@ -116,12 +121,13 @@ final readonly class DraftRequest
      * @return array{
      *     brief: array{title: string, body: string, calls_to_action: list<array{text: string, url: string|null}>},
      *     voice_rules: array{general: list<string>, platforms: array<string, list<string>>},
-     *     pillar: array{name: string, description: string|null}|null,
+     *     pillar: array{name: string, description: string|null, serious: bool}|null,
      *     idea: array{title: string, notes: string|null}|null,
      *     source_url: string|null,
      *     channels: non-empty-list<array{channel_id: int, platform: string, max_body_length: int, link_previews: bool, media_types: list<string>, max_media_items: int, link_title_length: int|null, link_description_length: int|null, voice_rules: list<string>}>,
      *     examples: list<array{platform: string, body: string, channel_id: int|null, pillar: string|null, performed_well: bool}>,
-     *     also_planned: list<array{pillar: string|null, idea: string|null, opening: string|null}>
+     *     also_planned: list<array{pillar: string|null, idea: string|null, opening: string|null}>,
+     *     rewrite: array{current: string, direction: string|null, line: string|null, other_texts: list<array{platform: string, body: string}>}|null
      * }
      */
     public function toArray(): array
@@ -136,6 +142,7 @@ final readonly class DraftRequest
             'pillar' => $this->pillarName === null ? null : [
                 'name' => $this->pillarName,
                 'description' => $this->pillarDescription,
+                'serious' => $this->pillarIsSerious,
             ],
             'idea' => $this->ideaTitle === null ? null : [
                 'title' => $this->ideaTitle,
@@ -151,6 +158,7 @@ final readonly class DraftRequest
             ),
             'examples' => array_map(fn (ExamplePost $example): array => $example->toArray(), $this->examples),
             'also_planned' => array_map(fn (PlannedAlongside $post): array => $post->toArray(), $this->alsoPlanned),
+            'rewrite' => $this->rewrite?->toArray(),
         ];
     }
 }
