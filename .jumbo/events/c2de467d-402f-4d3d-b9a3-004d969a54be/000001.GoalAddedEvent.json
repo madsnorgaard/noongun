@@ -1,0 +1,28 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "c2de467d-402f-4d3d-b9a3-004d969a54be",
+  "version": 1,
+  "timestamp": "2026-12-04T21:12:52.664Z",
+  "payload": {
+    "title": "Rewrite a draft on demand (#47)",
+    "objective": "In the editor a draft text is rewritten in a chosen direction and shown next to the old one, so a single story gets a second shot without typing it again. A rewrite approves nothing.",
+    "successCriteria": [
+      "A draft text is rewritten in a chosen direction and the new version is shown next to the old one",
+      "Either version can be kept and nothing changes state by it",
+      "Directions: shorter, more personal, stronger opening, another angle, cheekier, straighter, and one free line",
+      "Cheekier is asked for each time, never a default, and not offered for a pillar marked no jokes",
+      "A rewrite is a draft run through StartDraftRuns: same limits, cost recording, retry, recovery and stop",
+      "The proposal is stored for the post and not written over the text; its table carries workspace_id with an isolation test",
+      "Voice lines follow ADR 0018: Reloading. and Second shot. Keep the one that lands.",
+      "ADR, README and docs/design.md updated"
+    ],
+    "scopeIn": [
+      "Drafting",
+      "PostEditor",
+      "PromptRenderer"
+    ],
+    "scopeOut": [],
+    "status": "defined"
+  },
+  "seq": 1
+}

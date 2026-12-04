@@ -1,0 +1,26 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "4a88f243-64a2-4589-a9e7-fdd6a9da53b9",
+  "version": 1,
+  "timestamp": "2026-12-04T21:12:53.214Z",
+  "payload": {
+    "title": "Story material on an idea (#48)",
+    "objective": "An idea holds the raw material of a story - facts, quotes, pictures - and a draft made from it uses those facts and invents none.",
+    "successCriteria": [
+      "The story is stored on the idea, scoped to the workspace, and sent with a draft made from it",
+      "The prompt version that carries a story forbids invented names, numbers, dates and quotes, and a test holds the sentence",
+      "A draft from an idea with a story and an image has the image attached",
+      "Nothing of the story reaches a provider except through DraftRequest"
+    ],
+    "scopeIn": [
+      "Ideas",
+      "Drafting"
+    ],
+    "scopeOut": [],
+    "status": "defined",
+    "prerequisiteGoals": [
+      "c2de467d-402f-4d3d-b9a3-004d969a54be"
+    ]
+  },
+  "seq": 1
+}

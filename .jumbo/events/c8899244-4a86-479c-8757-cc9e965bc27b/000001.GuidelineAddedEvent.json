@@ -1,0 +1,14 @@
+{
+  "type": "GuidelineAddedEvent",
+  "aggregateId": "c8899244-4a86-479c-8757-cc9e965bc27b",
+  "version": 1,
+  "timestamp": "2026-12-04T21:12:53.753Z",
+  "payload": {
+    "category": "communication",
+    "title": "Cheek has a safety catch",
+    "description": "Humour in a generated post is asked for by a person each time (the Cheekier direction). It is never a default, never part of a proposed week, and not offered for a pillar marked no jokes. Cheek is dry, not loud, and the voice rules of the workspace still hold.",
+    "rationale": "The owner asked for cheekiness on 2026-12-04. The first long real post was about people moved to a temporary settlement, where a joke would do harm.",
+    "examples": []
+  },
+  "seq": 1
+}
