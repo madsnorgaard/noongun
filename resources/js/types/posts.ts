@@ -169,6 +169,10 @@ export type CalendarEntry = {
     thumb_alt: string | null;
     /** How many images the first text has. */
     image_count: number;
+    /** Whether the post can still go to another day. */
+    movable: boolean;
+    /** A mark of the post as this page shows it, sent back with a move. */
+    version: string;
 };
 
 export type CalendarDay = {

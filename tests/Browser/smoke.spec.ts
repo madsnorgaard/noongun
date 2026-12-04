@@ -329,6 +329,67 @@ test('the calendar shows the planned week', async () => {
     }
 });
 
+test('a scheduled post is dragged to another day and moved back from its Move button', async () => {
+    // The clock of the seeded workspace. The scheduled post is three days
+    // ahead at 09:00.
+    const day = (ahead: number): string =>
+        new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Johannesburg',
+        }).format(new Date(Date.now() + ahead * 86_400_000));
+    const home = day(3);
+    // Another day of the same week, which starts on a Monday, that has not
+    // passed.
+    const away =
+        new Date(`${home}T12:00:00Z`).getUTCDay() === 1 ? day(4) : day(2);
+
+    await open(`/calendar?date=${home}`);
+
+    const entryOn = (date: string): Locator =>
+        page
+            .locator(
+                `[data-test="day-${date}"] [data-test^="entry-"]:not([data-test^="entry-images-"])`,
+            )
+            .filter({ hasText: 'Roasting day.' });
+
+    await expect(entryOn(home)).toBeVisible();
+
+    const id = ((await entryOn(home).getAttribute('data-test')) ?? '').replace(
+        'entry-',
+        '',
+    );
+
+    await entryOn(home).dragTo(page.locator(`[data-test="day-${away}"]`));
+
+    await expect(entryOn(away)).toBeVisible();
+    await expect(entryOn(home)).toHaveCount(0);
+    await expect(
+        page
+            .getByText(
+                /The post goes out on .+ at 09:00\. It stays scheduled\./,
+            )
+            .first(),
+    ).toBeVisible();
+    await expect(page.locator('[data-test="drop-hint"]')).toHaveCount(0);
+
+    await seen('05-calendar-after-a-move', [
+        entryOn(away).getByText('09:00'),
+        entryOn(away).getByText('Scheduled'),
+    ]);
+
+    // Back again without a drag, the way of the keyboard and of a phone.
+    await page.locator(`[data-test="move-${id}"]`).click();
+    await page.locator(`[data-test="move-${id}-to-${home}"]`).click();
+
+    // The page draws the post on its new day before the server has
+    // answered, and holds the Move buttons until it has. What counts is
+    // where the post is once the answer is in.
+    await expect(page.locator(`[data-test="move-${id}"]`)).toBeEnabled();
+
+    await expect(entryOn(home)).toBeVisible();
+    await expect(entryOn(away)).toHaveCount(0);
+    await expect(page.locator('[data-test="move-refused"]')).toHaveCount(0);
+});
+
 test('a draft opens in the editor with its image', async () => {
     await open('/queue');
     await page.locator('main a[href$="/posts/1"]').first().click();
@@ -354,7 +415,9 @@ test('another version of a text waits under it, and taking it fills the text fie
     await settle();
 
     const proposal = page.locator('[data-test^="rewrite-proposal-"]').first();
-    const second = page.locator('[data-test="text-2"], [data-test^="text-"]').last();
+    const second = page
+        .locator('[data-test="text-2"], [data-test^="text-"]')
+        .last();
 
     await second.getByRole('button', { name: 'Rewrite this text' }).click();
 
@@ -415,7 +478,10 @@ test('a published post with long texts, a long address and a long description ke
             elements.map((element) => {
                 const box = element.getBoundingClientRect();
 
-                return { left: box.left, right: box.left + element.scrollWidth };
+                return {
+                    left: box.left,
+                    right: box.left + element.scrollWidth,
+                };
             }),
         );
 
