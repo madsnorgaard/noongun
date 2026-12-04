@@ -37,6 +37,7 @@ function postTransitions(): array
         'reject' => ['posts.reject', PostState::Draft, $nothing, PostState::Rejected],
         'schedule' => ['posts.schedule', PostState::Approved, fn (Post $post): array => ['scheduled_at' => '2026-11-25T09:00'], PostState::Scheduled],
         'move' => ['posts.schedule', PostState::Scheduled, fn (Post $post): array => ['scheduled_at' => '2026-11-26T09:00'], PostState::Scheduled],
+        'move to another day' => ['posts.move', PostState::Scheduled, fn (Post $post): array => ['date' => '2026-11-27', 'version' => postVersion($post)], PostState::Scheduled],
         'unschedule' => ['posts.unschedule', PostState::Scheduled, $nothing, PostState::Approved],
         'return an approved post to draft' => ['posts.reopen', PostState::Approved, $nothing, PostState::Draft],
         'return a scheduled post to draft' => ['posts.reopen', PostState::Scheduled, $nothing, PostState::Draft],
@@ -96,9 +97,9 @@ describe('every state change', function () {
 
     it('answers 404 for a post that does not exist', function (string $route) {
         $this->actingAs($this->owner)
-            ->post(route($route, 999999), ['version' => 'x', 'scheduled_at' => '2026-11-25T09:00'])
+            ->post(route($route, 999999), ['version' => 'x', 'scheduled_at' => '2026-11-25T09:00', 'date' => '2026-11-27'])
             ->assertNotFound();
-    })->with(['posts.approve', 'posts.reject', 'posts.schedule', 'posts.unschedule', 'posts.reopen', 'posts.retry']);
+    })->with(['posts.approve', 'posts.reject', 'posts.schedule', 'posts.move', 'posts.unschedule', 'posts.reopen', 'posts.retry']);
 
     it('says so, and changes nothing, when the post is not in a state that allows it', function (string $route, PostState $state, string $message) {
         $post = postInState($this->workspace, $state, [$this->channel]);

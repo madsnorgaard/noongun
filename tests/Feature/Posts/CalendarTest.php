@@ -114,6 +114,8 @@ it('puts each post on its day and time in the workspace timezone', function (str
                         'thumb_url' => null,
                         'thumb_alt' => null,
                         'image_count' => 0,
+                        'movable' => true,
+                        'version' => postVersion($post),
                         'date' => $date,
                     ];
             }));

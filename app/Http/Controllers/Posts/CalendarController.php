@@ -9,6 +9,7 @@ use App\Domain\Workspaces\CurrentWorkspace;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Posts\Concerns\ActsOnPosts;
 use App\Http\Presenters\MediaPresenter;
+use App\Http\Presenters\PostPresenter;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -25,6 +26,9 @@ use Inertia\Response;
  * Every post with a time is shown except rejected ones. A draft or an
  * approved post with a planned time is shown as a plan, not as something
  * that will go out.
+ *
+ * A post that has not started to go out can be moved to another day from
+ * here. The move itself is PostTransitionController::move().
  */
 class CalendarController extends Controller
 {
@@ -36,7 +40,13 @@ class CalendarController extends Controller
 
     private const EXCERPT_LENGTH = 140;
 
-    public function __construct(private readonly CurrentWorkspace $currentWorkspace) {}
+    /** A post in one of these states can be moved to another day. */
+    private const MOVABLE = [PostState::Draft, PostState::Approved, PostState::Scheduled];
+
+    public function __construct(
+        private readonly CurrentWorkspace $currentWorkspace,
+        private readonly PostPresenter $presenter,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -118,6 +128,10 @@ class CalendarController extends Controller
             // reader who does not see the small copy.
             'thumb_alt' => $image !== null ? $attachment->alt_text : null,
             'image_count' => $variants->first()?->attachments->count() ?? 0,
+            // Whether the post can go to another day, and the mark of what
+            // this page shows of it, which a move sends back.
+            'movable' => in_array($post->state, self::MOVABLE, true),
+            'version' => $this->presenter->version($post),
         ];
     }
 

@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('posts/{post}/approve', [PostTransitionController::class, 'approve'])->name('posts.approve');
         Route::post('posts/{post}/reject', [PostTransitionController::class, 'reject'])->name('posts.reject');
         Route::post('posts/{post}/schedule', [PostTransitionController::class, 'schedule'])->name('posts.schedule');
+        Route::post('posts/{post}/move', [PostTransitionController::class, 'move'])->name('posts.move');
         Route::post('posts/{post}/unschedule', [PostTransitionController::class, 'unschedule'])->name('posts.unschedule');
         Route::post('posts/{post}/return-to-draft', [PostTransitionController::class, 'returnToDraft'])->name('posts.reopen');
         Route::post('posts/{post}/retry', [PostTransitionController::class, 'retry'])->name('posts.retry');
