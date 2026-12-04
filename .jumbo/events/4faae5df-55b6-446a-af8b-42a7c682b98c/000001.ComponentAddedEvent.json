@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "4faae5df-55b6-446a-af8b-42a7c682b98c",
+  "version": 1,
+  "timestamp": "2026-12-04T21:53:25.111Z",
+  "payload": {
+    "name": "RewritePanel",
+    "type": "ui",
+    "description": "The panel under each saved text in the editor: directions, a free line, the waiting line, the proposal with Use this text and Keep mine",
+    "responsibility": "Ask for, show and settle a rewrite in the editor",
+    "path": "resources/js/components/posts/RewritePanel.vue",
+    "status": "active"
+  },
+  "seq": 1
+}

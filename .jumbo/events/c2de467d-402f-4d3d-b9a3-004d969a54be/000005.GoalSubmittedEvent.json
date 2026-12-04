@@ -1,0 +1,11 @@
+{
+  "type": "GoalSubmittedEvent",
+  "aggregateId": "c2de467d-402f-4d3d-b9a3-004d969a54be",
+  "version": 5,
+  "timestamp": "2026-12-04T21:58:38.029Z",
+  "payload": {
+    "status": "submitted",
+    "submittedAt": "2026-12-04T21:58:38.029Z"
+  },
+  "seq": 5
+}

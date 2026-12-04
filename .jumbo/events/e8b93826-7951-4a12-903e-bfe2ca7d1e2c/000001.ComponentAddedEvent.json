@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "e8b93826-7951-4a12-903e-bfe2ca7d1e2c",
+  "version": 1,
+  "timestamp": "2026-12-04T21:53:23.759Z",
+  "payload": {
+    "name": "RewriteText",
+    "type": "service",
+    "description": "Starts a rewrite of one saved text of a draft: one pending draft run and one queued job, refused when the post is not a draft, the text changed, cheek is asked for a serious pillar or the prompt version cannot rewrite",
+    "responsibility": "Start a rewrite through the shared start of drafting",
+    "path": "app/Domain/Drafting/Actions/RewriteText.php",
+    "status": "active"
+  },
+  "seq": 1
+}

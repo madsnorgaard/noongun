@@ -78,7 +78,7 @@ describe('DraftRequest', function () {
                 ],
             ],
             'voice_rules' => ['general' => ['No contractions.'], 'platforms' => ['facebook' => ['Conversational.']]],
-            'pillar' => ['name' => 'Roasting', 'description' => 'How we roast.'],
+            'pillar' => ['name' => 'Roasting', 'description' => 'How we roast.', 'serious' => false],
             'idea' => ['title' => 'A new roast', 'notes' => null],
             'source_url' => 'https://example.com/roast',
             'channels' => [[
@@ -94,6 +94,7 @@ describe('DraftRequest', function () {
             ]],
             'examples' => [['platform' => 'facebook', 'body' => 'An earlier post.', 'channel_id' => null, 'pillar' => null, 'performed_well' => false]],
             'also_planned' => [],
+            'rewrite' => null,
         ]);
     });
 });

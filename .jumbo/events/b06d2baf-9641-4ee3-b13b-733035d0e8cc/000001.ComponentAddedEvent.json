@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "b06d2baf-9641-4ee3-b13b-733035d0e8cc",
+  "version": 1,
+  "timestamp": "2026-12-04T21:53:24.246Z",
+  "payload": {
+    "name": "StoreRewrite",
+    "type": "service",
+    "description": "Keeps the result of a rewrite run as a Rewrite proposal next to the variant, in the transaction that marks the run succeeded; never writes the text",
+    "responsibility": "The only way a rewrite result is kept",
+    "path": "app/Domain/Drafting/Actions/StoreRewrite.php",
+    "status": "active"
+  },
+  "seq": 1
+}

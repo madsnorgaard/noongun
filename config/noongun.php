@@ -456,7 +456,7 @@ return [
         'offered' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('NOONGUN_DRAFT_PROVIDERS', ''))))),
         'max_tokens' => (int) env('NOONGUN_DRAFT_MAX_TOKENS', 16000),
         'timeout' => (int) env('NOONGUN_DRAFT_TIMEOUT', 120),
-        'prompt_version' => env('NOONGUN_DRAFT_PROMPT_VERSION', 'v3'),
+        'prompt_version' => env('NOONGUN_DRAFT_PROMPT_VERSION', 'v4'),
         'currency' => env('NOONGUN_DRAFT_PRICE_CURRENCY', 'USD'),
 
         'providers' => [

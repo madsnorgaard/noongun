@@ -14,6 +14,7 @@ use App\Http\Controllers\Posts\Concerns\ActsOnPosts;
 use App\Http\Presenters\InsightsPresenter;
 use App\Http\Presenters\MediaPresenter;
 use App\Http\Presenters\PostPresenter;
+use App\Http\Presenters\RewritePresenter;
 use App\Http\Requests\Posts\SavePostRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class PostController extends Controller
     public function __construct(
         private readonly PostPresenter $presenter,
         private readonly InsightsPresenter $insights,
+        private readonly RewritePresenter $rewrites,
     ) {}
 
     public function create(Request $request): Response
@@ -50,6 +52,7 @@ class PostController extends Controller
             'uploads' => MediaPresenter::uploads(),
             'insights' => null,
             'reading' => null,
+            'rewrites' => null,
         ]);
     }
 
@@ -82,6 +85,9 @@ class PostController extends Controller
             // over time. Null for a post that was never published.
             'insights' => $this->insights->forPosts([$post], withHistory: true)[$post->id] ?? null,
             'reading' => $this->insights->reading($request->user()?->can('create', Channel::class) ?? false),
+            // Rewrites of the texts of a draft: what can be asked for, and
+            // what is being written or waits to be taken.
+            'rewrites' => $this->rewrites->forPost($post, RewriteController::mayRewrite($request)),
         ]);
     }
 

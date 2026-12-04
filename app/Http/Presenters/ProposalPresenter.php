@@ -319,7 +319,8 @@ final class ProposalPresenter
      */
     public function progress(): ?array
     {
-        $latest = DraftRun::query()->whereNotNull('request->proposal')->latest('id')->first();
+        // A rewrite is shown with the text it is for, not here.
+        $latest = DraftRun::query()->draftingPosts()->whereNotNull('request->proposal')->latest('id')->first();
         $proposal = $latest?->request['proposal'] ?? null;
 
         if ($latest === null || ! is_string($proposal)) {

@@ -41,6 +41,8 @@ export type Pillar = {
     name: string;
     description: string | null;
     weekly_target: number;
+    /** Its posts are never given humour, whatever is asked. */
+    serious: boolean;
     ideas_count: number;
     posts_count: number;
 };

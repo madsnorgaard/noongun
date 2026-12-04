@@ -11,6 +11,9 @@ use App\Domain\Content\Models\Pillar;
 use App\Domain\Content\Models\Post;
 use App\Domain\Content\Models\PostVariant;
 use App\Domain\Content\PostState;
+use App\Domain\Drafting\Models\DraftRun;
+use App\Domain\Drafting\Models\Rewrite;
+use App\Domain\Drafting\RewriteDirection;
 use App\Domain\Insights\Models\MetricSnapshot;
 use App\Domain\Workspaces\CurrentWorkspace;
 use App\Domain\Workspaces\Models\Membership;
@@ -154,6 +157,22 @@ class SmokeSeeder extends Seeder
                 'alt_text' => 'Signal Hill at dusk, seen from the harbour.',
             ]);
         }
+
+        // Another version of the first text waits to be taken or not.
+        $rewritten = $withImage->variants()->where('channel_id', $page->id)->firstOrFail();
+        $rewriteRun = DraftRun::factory()->succeeded()->create([
+            'requested_by' => $user->id,
+            'request' => ['source' => DraftRun::SOURCE_REWRITE, 'post_id' => $withImage->id, 'post_variant_id' => $rewritten->id, 'direction' => RewriteDirection::Cheekier->value],
+        ]);
+        DB::table('draft_runs')->where('id', $rewriteRun->id)->update(['rationale' => 'Shorter, and the last line now admits who drinks the first batch.']);
+
+        Rewrite::factory()->create([
+            'post_variant_id' => $rewritten->id,
+            'draft_run_id' => $rewriteRun->id,
+            'direction' => RewriteDirection::Cheekier,
+            'body' => "A new lot from Limpopo arrived this morning. First roast on Thursday, on the bar from Saturday.\n\nThat is assuming the roaster leaves any of it for you.",
+            'based_on' => Rewrite::fingerprint($rewritten->body),
+        ]);
 
         $this->post($people, null, [
             [$page, 'Meet Sipho, who has opened the shop at six every weekday for four years. Ask him about the cortado.'],

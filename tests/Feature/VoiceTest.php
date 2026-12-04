@@ -64,6 +64,8 @@ it('uses each line where the design reference says it stands', function (string 
     ['pages/Dashboard.vue', 'misfireLabel'],
     ['pages/Dashboard.vue', 'noMisfire'],
     ['pages/errors/NotFound.vue', 'notFound'],
+    ['components/posts/RewritePanel.vue', 'reloading'],
+    ['components/posts/RewritePanel.vue', 'secondShot'],
 ]);
 
 it('keeps the gun out of everything that is at stake', function () {

@@ -357,7 +357,8 @@ Posts are drafted from what a workspace keeps on these pages.
   read, and are never changed. There is no restore: to go back to an earlier
   version, copy its text into the brief and save it as a new version.
 - **Pillars** (`/brief/pillars`) are the themes of the workspace, each with a
-  number of posts per week. Deleting a pillar keeps its ideas and posts and
+  number of posts per week. A pillar can be marked as serious, which keeps
+  humour out of its posts (see "Rewriting a text of a draft"). Deleting a pillar keeps its ideas and posts and
   leaves them without a pillar. The page says how many before it happens.
 - **Slots** (`/brief/slots`) are the preferred posting times of a channel: a
   weekday and a time on the clock of the workspace. A slot stays at the same
@@ -473,7 +474,7 @@ there: Noon Gun estimates cost, it does not cap what the provider charges.
 | `NOONGUN_DRAFT_OPENAI_EFFORT` | empty | The reasoning effort for OpenAI: `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, as far as the model accepts it. Empty leaves it to the default of the model. |
 | `NOONGUN_DRAFT_MAX_TOKENS` | `16000` | Most tokens one answer may use, including the tokens the model spends on thinking. |
 | `NOONGUN_DRAFT_TIMEOUT` | `120` | Seconds allowed for one call. |
-| `NOONGUN_DRAFT_PROMPT_VERSION` | `v3` | The folder under `resources/prompts/draft/` that holds the prompt. `v3` asks for a text written for each channel and tells the model which examples did well; `v2` and `v1` are kept for the runs that used them. |
+| `NOONGUN_DRAFT_PROMPT_VERSION` | `v4` | The folder under `resources/prompts/draft/` that holds the prompt. `v4` asks for a text written for each channel, tells the model which examples did well, can rewrite a text in a direction and writes no humour for a serious pillar; `v3`, `v2` and `v1` are kept for the runs that used them. A rewrite cannot be started on a version before `v4`. |
 | `NOONGUN_DRAFT_PRICES`, `NOONGUN_DRAFT_PRICE_CURRENCY` | empty, `USD` | The price table for the cost estimate. |
 | `NOONGUN_DRAFT_EXAMPLES` | `5` | How many texts the workspace approved are sent with a draft request as examples, for each target channel. `0` sends none. Never more than 10. |
 | `NOONGUN_DRAFT_EXAMPLES_MAX_CHARS` | `6000` | The most characters the examples of one target channel hold together. Over that, the texts chosen for how they did are left out first, then the oldest; a text is never cut. `0` sends none. Never more than 40000, also for all channels of one request together. |
@@ -488,8 +489,10 @@ conversation. The prompt is built in one place
 (`App\Domain\Drafting\PromptRenderer`) from:
 
 - the title and text of the brief, its voice rules and its calls to action;
-- the name and description of the pillar, and the title and notes of the idea,
-  when the draft is asked for from one;
+- the name and description of the pillar and whether it is marked as serious,
+  and the title and notes of the idea, when the draft is asked for from one;
+- for a rewrite: the text as it stands, the direction, your line, and the
+  texts of the same post for its other channels;
 - a source address, when one is given. The address is sent as text. Noon Gun
   does not open it, and neither does the model;
 - for each target channel its number, its platform and the limits of that
@@ -680,7 +683,7 @@ The model must support structured outputs. A smaller model is cheaper and
 faster and writes plainer drafts. Thinking counts against
 `NOONGUN_DRAFT_MAX_TOKENS`, so if answers are cut off, raise that limit or set
 a lower `NOONGUN_DRAFT_ANTHROPIC_EFFORT`. To change what the model is told,
-copy `resources/prompts/draft/v3` to a new folder, edit it and point
+copy `resources/prompts/draft/v4` to a new folder, edit it and point
 `NOONGUN_DRAFT_PROMPT_VERSION` at it. Details are in
 `docs/platform-notes/llm.md` and `docs/adr/0011-drafting-contract.md`.
 
@@ -777,6 +780,57 @@ any post at that time; moving the post opens the slot again.
 
 The run counts towards the limits like any other, and is tried again, given
 up and stopped by the same code.
+
+### Rewriting a text of a draft
+
+Under each saved text of a draft the editor has "Rewrite this text". Owners
+and editors see it. It asks for another version of that one text and shows it
+next to the text. Nothing is changed by asking or by the answer: the text, the
+post and its state stay as they are until you take the new version and save.
+
+You pick a direction, type one line of your own, or both:
+
+| Direction | What it asks for |
+|---|---|
+| Shorter | About half the length, with the one point that matters most. |
+| More personal | First person and your own stake in it, with nothing added that the text and the brief do not give. |
+| Stronger opening | A first line that makes a reader stop. The rest changes only as far as that requires. |
+| Another angle | The same facts, entered somewhere else. |
+| Cheekier | Dry, with one or two light touches. Never at the cost of the people in the story or the reader. |
+| Straighter | The jokes, the irony and the flourish taken out. |
+
+The line is at most 300 characters, for example "lead with the picture". To
+send a direction and a line together, type the line and press the direction.
+
+While the version is being written the page says so and checks every few
+seconds. When it is there you see the text, what was changed, and its length
+against the limit of the channel, with two buttons:
+
+- "Use this text" puts it in the text field. It is not saved yet: "Save
+  draft" saves it, and until then "Put my text back" restores what was there.
+- "Keep mine" drops it.
+
+A rewrite is written from the saved text, so the page asks you to save first
+when it holds changes. Only a draft can be rewritten; an approved post is
+returned to draft first, as for any edit. One rewrite is written at a time,
+and a later version of a text replaces an earlier one that was not taken.
+
+The model is given the brief, the voice rules, the pillar and the idea of the
+post, the text as it stands, the direction, your line, and the texts of the
+same post for its other channels, so that the new version stays their sibling
+and does not become their copy. The link and its card are left alone.
+
+A rewrite is a draft run like any other. It counts towards the limits below,
+records provider, model, prompt version, tokens and cost, and is tried again,
+given up and stopped by the same code. It needs prompt version `v4` or later:
+on an earlier version it is refused before anything is spent, because that
+version would write a new post instead.
+
+**Cheek has a safety catch.** "Cheekier" is asked for each time. It is never
+a default and never part of a proposed week. A pillar can be marked "A
+serious pillar: no jokes" on the Pillars page: its posts are drafted without
+humour, "Cheekier" is not offered for them, and a request for it is refused.
+Use it for what is no laughing matter to the people in the story.
 
 ### What a proposal may spend
 
@@ -1493,7 +1547,7 @@ it there.
 | `NOONGUN_DRAFT_ANTHROPIC_EFFORT` | empty | How much work the model puts into one answer: `low`, `medium`, `high`, `xhigh` or `max`. Empty leaves it to the default of the model. |
 | `NOONGUN_DRAFT_MAX_TOKENS` | `16000` | Most tokens one answer may use, including the tokens the model spends on thinking. |
 | `NOONGUN_DRAFT_TIMEOUT` | `120` | Seconds allowed for one call to the provider. |
-| `NOONGUN_DRAFT_PROMPT_VERSION` | `v3` | Which folder under `resources/prompts/draft/` holds the prompt. Stored on every draft run. |
+| `NOONGUN_DRAFT_PROMPT_VERSION` | `v4` | Which folder under `resources/prompts/draft/` holds the prompt. Stored on every draft run. |
 | `NOONGUN_DRAFT_PRICES` | empty | Prices per million tokens, as JSON, added to the table in `config/noongun.php`: `{"anthropic":{"model-name":{"input":4,"output":20}}}`. Only used to estimate what a draft run cost. |
 | `NOONGUN_DRAFT_PRICE_CURRENCY` | `USD` | Currency of the price table. |
 | `NOONGUN_DRAFT_MAX_POSTS_PER_PROPOSAL` | `14` | Most posts one "Propose a week" drafts. |

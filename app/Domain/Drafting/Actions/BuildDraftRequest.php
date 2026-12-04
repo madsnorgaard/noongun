@@ -11,6 +11,7 @@ use App\Domain\Drafting\DraftRequest;
 use App\Domain\Drafting\ExampleSelection;
 use App\Domain\Drafting\Models\Brief;
 use App\Domain\Drafting\PlannedAlongside;
+use App\Domain\Drafting\RewriteOrder;
 use App\Domain\Drafting\TargetChannel;
 use InvalidArgumentException;
 
@@ -37,6 +38,7 @@ final class BuildDraftRequest
      * @param  iterable<Channel>  $channels  at least one, each once
      * @param  ExampleSelection|null  $examples  null to choose them now
      * @param  list<PlannedAlongside>  $alsoPlanned  the other posts of the same week, from ListPlannedAlongside
+     * @param  RewriteOrder|null  $rewrite  for a rewrite: the text as it stands and the direction; give the one channel of that text
      *
      * @throws InvalidArgumentException when no channel is given or one is given twice
      * @throws ChannelAdapterNotAvailable when a channel's platform has no adapter on this instance
@@ -49,6 +51,7 @@ final class BuildDraftRequest
         ?string $sourceUrl = null,
         ?ExampleSelection $examples = null,
         array $alsoPlanned = [],
+        ?RewriteOrder $rewrite = null,
     ): DraftRequest {
         $targets = [];
         $models = [];
@@ -75,6 +78,8 @@ final class BuildDraftRequest
             sourceUrl: $sourceUrl ?? $idea?->source_url,
             examples: ($examples ?? $this->selectExamples->handle($models))->examples,
             alsoPlanned: $alsoPlanned,
+            pillarIsSerious: $pillar !== null && $pillar->serious,
+            rewrite: $rewrite,
         );
     }
 }
