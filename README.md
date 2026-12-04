@@ -1561,7 +1561,12 @@ it there.
 
 Times are stored in UTC. Each workspace has its own timezone for display and
 scheduling. The application timezone is fixed to UTC in `config/app.php` and
-is not an environment setting.
+is not an environment setting. Every model converts a date to UTC when it is
+written (`StoresTimesInUtc`), and the database connection converts a date
+bound to a query (`UtcPostgresConnection`), so code that hands over a time on
+the clock of a workspace still stores and compares the right moment. A new
+model must use the trait; `tests/Architecture/UtcTest.php` fails if it does
+not.
 
 Other settings (timezone list, locales, plan limits, feature flags, the list
 of platforms and their adapters, the LLM providers and their price table) live

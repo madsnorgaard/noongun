@@ -7,6 +7,7 @@ use App\Domain\Content\Media\MediaConfig;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -57,6 +58,8 @@ class Media extends Model
 
     /** @use HasFactory<MediaFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     protected $table = 'media';
 

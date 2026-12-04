@@ -7,6 +7,7 @@ use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Exceptions\MissingWorkspaceContext;
 use App\Domain\Workspaces\Models\Workspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\SlotFactory;
@@ -52,6 +53,8 @@ class Slot extends Model
 
     /** @use HasFactory<SlotFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /**
      * @return array<string, string>

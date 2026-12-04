@@ -10,6 +10,7 @@ use App\Domain\Workspaces\CurrentWorkspace;
 use App\Domain\Workspaces\Models\Workspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\BriefFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -52,6 +53,8 @@ class Brief extends Model
 
     /** @use HasFactory<BriefFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     private const CONTENT = ['version', 'title', 'body', 'voice_rules', 'calls_to_action', 'created_by'];
 

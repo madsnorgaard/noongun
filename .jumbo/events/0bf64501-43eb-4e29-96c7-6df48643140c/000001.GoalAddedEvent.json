@@ -1,0 +1,25 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "0bf64501-43eb-4e29-96c7-6df48643140c",
+  "version": 1,
+  "timestamp": "2026-11-28T21:10:17.120Z",
+  "payload": {
+    "title": "Enforce UTC on every write and binding (#39)",
+    "objective": "Rule 7 is held by the models and the database connection, not by each caller remembering to convert a time to UTC.",
+    "successCriteria": [
+      "A date written to any model is converted to UTC",
+      "A date bound to a query is converted to UTC",
+      "The two skipped tests in tests/Architecture/UtcTest.php run and pass",
+      "Call sites read once more for a hand-formatted local time"
+    ],
+    "scopeIn": [
+      "StoresTimesInUtc",
+      "UtcPostgresConnection",
+      "UtcTest"
+    ],
+    "scopeOut": [],
+    "status": "defined",
+    "branch": "fix/39-enforce-utc"
+  },
+  "seq": 1
+}

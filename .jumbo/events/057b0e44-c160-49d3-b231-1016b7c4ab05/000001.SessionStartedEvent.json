@@ -1,0 +1,8 @@
+{
+  "type": "SessionStartedEvent",
+  "aggregateId": "057b0e44-c160-49d3-b231-1016b7c4ab05",
+  "version": 1,
+  "timestamp": "2026-11-28T18:28:19.825Z",
+  "payload": {},
+  "seq": 1
+}

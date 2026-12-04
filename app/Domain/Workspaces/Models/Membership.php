@@ -4,6 +4,7 @@ namespace App\Domain\Workspaces\Models;
 
 use App\Domain\Workspaces\Role;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Database\Factories\MembershipFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -34,6 +35,8 @@ class Membership extends Pivot
 {
     /** @use HasFactory<MembershipFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     public $incrementing = true;
 

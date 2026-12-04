@@ -16,6 +16,7 @@ use App\Domain\Drafting\Exceptions\DraftingStateConflict;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
 use App\Domain\Workspaces\Policies\ContentPolicy;
 use App\Models\User;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\DraftRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -79,6 +80,8 @@ class DraftRun extends Model
 
     /** @use HasFactory<DraftRunFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     public const MAX_FAILURE_REASON_LENGTH = 1000;
 

@@ -1,0 +1,17 @@
+{
+  "type": "DecisionAddedEvent",
+  "aggregateId": "6b614b8b-8c42-4101-8336-0a2910fb79f6",
+  "version": 1,
+  "timestamp": "2026-11-28T21:10:34.100Z",
+  "payload": {
+    "title": "Models and the connection convert times to UTC (#39)",
+    "context": "Eloquent formats a date in the timezone the date object carries, for an attribute and for a query binding. Rule 7 was kept only by each caller converting first.",
+    "rationale": "A trait on every model overrides fromDateTime, and a PostgreSQL connection class overrides prepareBindings. Both are small, sit at the two places the framework formats a date, and are held by tests/Architecture/UtcTest.php for every model and time column.",
+    "alternatives": [
+      "Keep converting at each call site and review for it",
+      "A base model class, which Authenticatable and Pivot models cannot extend"
+    ],
+    "consequences": "A new model must use StoresTimesInUtc or the architecture test fails. Another database driver would need its own connection class. No ADR: the choice changes no behaviour a caller sees."
+  },
+  "seq": 1
+}

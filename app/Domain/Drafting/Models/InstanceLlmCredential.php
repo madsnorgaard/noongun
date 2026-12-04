@@ -4,6 +4,7 @@ namespace App\Domain\Drafting\Models;
 
 use App\Domain\Drafting\CredentialScope;
 use App\Domain\Drafting\Models\Concerns\HoldsEncryptedKey;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -36,6 +37,7 @@ use Illuminate\Database\Eloquent\Model;
 class InstanceLlmCredential extends Model
 {
     use HoldsEncryptedKey;
+    use StoresTimesInUtc;
 
     protected static function booted(): void
     {

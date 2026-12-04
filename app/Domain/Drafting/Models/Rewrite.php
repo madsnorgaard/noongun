@@ -7,6 +7,7 @@ use App\Domain\Drafting\RewriteDirection;
 use App\Domain\Drafting\RewriteOrder;
 use App\Domain\Drafting\RewriteOutcome;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\RewriteFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -45,6 +46,8 @@ class Rewrite extends Model
 
     /** @use HasFactory<RewriteFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /**
      * @return array<string, string>

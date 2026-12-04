@@ -7,6 +7,7 @@ use App\Domain\Channels\Events\ChannelConnected;
 use App\Domain\Channels\Policies\ChannelPolicy;
 use App\Domain\Content\Models\PostVariant;
 use App\Domain\Workspaces\Concerns\BelongsToWorkspace;
+use App\Support\Database\StoresTimesInUtc;
 use Carbon\CarbonImmutable;
 use Database\Factories\ChannelFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -50,6 +51,8 @@ class Channel extends Model
 
     /** @use HasFactory<ChannelFactory> */
     use HasFactory;
+
+    use StoresTimesInUtc;
 
     /**
      * How long a pending channel waits for the user. After that it is
