@@ -357,7 +357,8 @@ Posts are drafted from what a workspace keeps on these pages.
   read, and are never changed. There is no restore: to go back to an earlier
   version, copy its text into the brief and save it as a new version.
 - **Pillars** (`/brief/pillars`) are the themes of the workspace, each with a
-  number of posts per week. Deleting a pillar keeps its ideas and posts and
+  number of posts per week. A pillar can be marked as serious, which keeps
+  humour out of its posts (see "Rewriting a text of a draft"). Deleting a pillar keeps its ideas and posts and
   leaves them without a pillar. The page says how many before it happens.
 - **Slots** (`/brief/slots`) are the preferred posting times of a channel: a
   weekday and a time on the clock of the workspace. A slot stays at the same
@@ -488,8 +489,10 @@ conversation. The prompt is built in one place
 (`App\Domain\Drafting\PromptRenderer`) from:
 
 - the title and text of the brief, its voice rules and its calls to action;
-- the name and description of the pillar, and the title and notes of the idea,
-  when the draft is asked for from one;
+- the name and description of the pillar and whether it is marked as serious,
+  and the title and notes of the idea, when the draft is asked for from one;
+- for a rewrite: the text as it stands, the direction, your line, and the
+  texts of the same post for its other channels;
 - a source address, when one is given. The address is sent as text. Noon Gun
   does not open it, and neither does the model;
 - for each target channel its number, its platform and the limits of that
@@ -777,6 +780,57 @@ any post at that time; moving the post opens the slot again.
 
 The run counts towards the limits like any other, and is tried again, given
 up and stopped by the same code.
+
+### Rewriting a text of a draft
+
+Under each saved text of a draft the editor has "Rewrite this text". Owners
+and editors see it. It asks for another version of that one text and shows it
+next to the text. Nothing is changed by asking or by the answer: the text, the
+post and its state stay as they are until you take the new version and save.
+
+You pick a direction, type one line of your own, or both:
+
+| Direction | What it asks for |
+|---|---|
+| Shorter | About half the length, with the one point that matters most. |
+| More personal | First person and your own stake in it, with nothing added that the text and the brief do not give. |
+| Stronger opening | A first line that makes a reader stop. The rest changes only as far as that requires. |
+| Another angle | The same facts, entered somewhere else. |
+| Cheekier | Dry, with one or two light touches. Never at the cost of the people in the story or the reader. |
+| Straighter | The jokes, the irony and the flourish taken out. |
+
+The line is at most 300 characters, for example "lead with the picture". To
+send a direction and a line together, type the line and press the direction.
+
+While the version is being written the page says so and checks every few
+seconds. When it is there you see the text, what was changed, and its length
+against the limit of the channel, with two buttons:
+
+- "Use this text" puts it in the text field. It is not saved yet: "Save
+  draft" saves it, and until then "Put my text back" restores what was there.
+- "Keep mine" drops it.
+
+A rewrite is written from the saved text, so the page asks you to save first
+when it holds changes. Only a draft can be rewritten; an approved post is
+returned to draft first, as for any edit. One rewrite is written at a time,
+and a later version of a text replaces an earlier one that was not taken.
+
+The model is given the brief, the voice rules, the pillar and the idea of the
+post, the text as it stands, the direction, your line, and the texts of the
+same post for its other channels, so that the new version stays their sibling
+and does not become their copy. The link and its card are left alone.
+
+A rewrite is a draft run like any other. It counts towards the limits below,
+records provider, model, prompt version, tokens and cost, and is tried again,
+given up and stopped by the same code. It needs prompt version `v4` or later:
+on an earlier version it is refused before anything is spent, because that
+version would write a new post instead.
+
+**Cheek has a safety catch.** "Cheekier" is asked for each time. It is never
+a default and never part of a proposed week. A pillar can be marked "A
+serious pillar: no jokes" on the Pillars page: its posts are drafted without
+humour, "Cheekier" is not offered for them, and a request for it is refused.
+Use it for what is no laughing matter to the people in the story.
 
 ### What a proposal may spend
 
