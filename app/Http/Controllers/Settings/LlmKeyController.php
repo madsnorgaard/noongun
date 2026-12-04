@@ -55,12 +55,13 @@ class LlmKeyController extends Controller
     public const SENT_TO_PROVIDER = [
         'brief' => 'the brief with its calls to action',
         'voice_rules' => 'the voice rules',
-        'pillar' => 'the pillar of the post',
+        'pillar' => 'the pillar of the post and whether it is marked as serious',
         'idea' => 'the idea with its notes',
         'source_url' => 'the source link',
         'channels' => 'the platform and the limits of each target channel',
         'examples' => 'the texts of posts this workspace approved as examples, at most :count for each target channel: the most recent ones and those that did best, the latter marked as such without their numbers',
         'also_planned' => 'the pillar, the idea title and the first line of the other posts of the same week',
+        'rewrite' => 'when you ask for a rewrite: the text as it stands, the direction, your line, and the texts of the same post for its other channels',
     ];
 
     /** What is said of the examples when they are chosen by recency alone. */

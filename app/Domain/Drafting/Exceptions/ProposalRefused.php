@@ -41,6 +41,18 @@ class ProposalRefused extends RuntimeException
     /** One post from an idea: the planned time that was given makes no sense. */
     public const PLANNED_TIME = 'planned_time';
 
+    /** A rewrite was asked for a text that cannot be rewritten now. */
+    public const NOT_REWRITABLE = 'not_rewritable';
+
+    /** The text was changed after the person asked. */
+    public const TEXT_CHANGED = 'text_changed';
+
+    /** Humour was asked for a post of a serious pillar. */
+    public const SERIOUS_PILLAR = 'serious_pillar';
+
+    /** The configured prompt version makes nothing of a rewrite. */
+    public const PROMPT_TOO_OLD = 'prompt_version';
+
     final public function __construct(public readonly string $reason, string $message)
     {
         parent::__construct($message);

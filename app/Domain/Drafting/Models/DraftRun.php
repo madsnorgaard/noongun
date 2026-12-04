@@ -88,6 +88,11 @@ class DraftRun extends Model
     /** What a failed run of that kind says in place of "propose the week again". */
     public const DRAFT_AGAIN = 'draft the post again from the Ideas page';
 
+    /** request['source'] of a run that rewrites the text of one variant. */
+    public const SOURCE_REWRITE = 'rewrite';
+
+    public const REWRITE_AGAIN = 'ask for the rewrite again from the post';
+
     /** Attributes that only the mark methods may change. */
     private const GUARDED_BY_TRANSITIONS = [
         'status', 'attempts', 'input_tokens', 'output_tokens', 'cost_estimate', 'cost_currency',
@@ -327,21 +332,69 @@ class DraftRun extends Model
     }
 
     /**
+     * Whether the run rewrites the text of one variant. It creates no post:
+     * what it writes is kept as a Rewrite next to the text.
+     */
+    public function isRewrite(): bool
+    {
+        return ($this->request['source'] ?? null) === self::SOURCE_REWRITE;
+    }
+
+    /**
+     * The variant a rewrite run was asked for, or null for any other run.
+     */
+    public function rewrittenVariantId(): ?int
+    {
+        $id = $this->request['post_variant_id'] ?? null;
+
+        return $this->isRewrite() && is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
+     * Runs that draft posts: everything but rewrites. The pages that show
+     * how a proposal is coming along read these.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function draftingPosts(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereNull('request->source')
+            ->orWhere('request->source', '!=', self::SOURCE_REWRITE));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function rewriting(Builder $query): void
+    {
+        $query->where('request->source', self::SOURCE_REWRITE);
+    }
+
+    /**
      * The reasons this application gives for a failed run end with what to
      * do next, and that was written for a proposed week. A run for one post
      * from an idea has no week to propose again, so its reason names the
-     * Ideas page. Every failure is stored through markFailed(), which is
+     * Ideas page, and a rewrite names the post. Every failure is stored through markFailed(), which is
      * why this is the one place.
      */
     private function inItsOwnWords(string $reason): string
     {
-        if (! $this->isFromIdea()) {
+        $next = match (true) {
+            $this->isRewrite() => self::REWRITE_AGAIN,
+            $this->isFromIdea() => self::DRAFT_AGAIN,
+            default => null,
+        };
+
+        if ($next === null) {
             return $reason;
         }
 
         return (string) preg_replace_callback(
             '/\b(p)ropose the week again(?: to [^.]*)?\./i',
-            fn (array $found): string => ($found[1] === 'P' ? ucfirst(self::DRAFT_AGAIN) : self::DRAFT_AGAIN).'.',
+            fn (array $found): string => ($found[1] === 'P' ? ucfirst($next) : $next).'.',
             $reason,
         );
     }

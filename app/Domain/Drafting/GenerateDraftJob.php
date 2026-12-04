@@ -6,7 +6,10 @@ use App\Domain\Channels\Exceptions\ChannelAdapterNotAvailable;
 use App\Domain\Channels\Models\Channel;
 use App\Domain\Content\Models\Idea;
 use App\Domain\Content\Models\Pillar;
+use App\Domain\Content\Models\PostVariant;
+use App\Domain\Content\PostState;
 use App\Domain\Drafting\Actions\BuildDraftRequest;
+use App\Domain\Drafting\Actions\BuildRewriteRequest;
 use App\Domain\Drafting\Actions\GenerateDraft;
 use App\Domain\Drafting\Actions\ListPlannedAlongside;
 use App\Domain\Drafting\Actions\ProposeWeek;
@@ -17,7 +20,9 @@ use App\Domain\Drafting\Exceptions\DraftingException;
 use App\Domain\Drafting\Exceptions\DraftingNotAllowed;
 use App\Domain\Drafting\Exceptions\DraftingStateConflict;
 use App\Domain\Drafting\Exceptions\UnknownPromptVersion;
+use App\Domain\Drafting\Models\Brief;
 use App\Domain\Drafting\Models\DraftRun;
+use App\Domain\Drafting\Models\Rewrite;
 use App\Domain\Scheduling\Models\Slot;
 use App\Domain\Workspaces\CurrentWorkspace;
 use App\Domain\Workspaces\Models\Workspace;
@@ -28,6 +33,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -73,6 +79,14 @@ final class GenerateDraftJob implements ShouldQueue
 
     public const BRIEF_GONE = 'The brief this draft was asked from no longer exists, so it was not drafted.';
 
+    public const TEXT_GONE = 'The text this rewrite was asked for no longer exists, so nothing was written. Nothing was spent.';
+
+    public const TEXT_NOT_A_DRAFT = 'The post is no longer a draft, so its text was not rewritten. Nothing was spent.';
+
+    public const TEXT_NOT_CHEEKY = 'The pillar of this post is marked as serious, so its text was not made cheekier. Nothing was spent.';
+
+    public const TEXT_CHANGED = 'The text was changed before the rewrite started, so nothing was written. Nothing was spent. Ask for the rewrite again from the post.';
+
     public const CHANNELS_GONE = 'None of the channels this draft was planned for can publish any more, so it was not drafted.';
 
     private const LOGGED_MESSAGE_LENGTH = 500;
@@ -102,6 +116,7 @@ final class GenerateDraftJob implements ShouldQueue
         SelectExamplePosts $selectExamples,
         ListPlannedAlongside $listAlongside,
         PromptRenderer $prompts,
+        BuildRewriteRequest $buildRewrite,
     ): void {
         $workspace = Workspace::query()->find($this->workspaceId);
 
@@ -109,7 +124,7 @@ final class GenerateDraftJob implements ShouldQueue
             return;
         }
 
-        $currentWorkspace->run($workspace, function (Workspace $workspace) use ($build, $generate, $generators, $selectExamples, $listAlongside, $prompts): void {
+        $currentWorkspace->run($workspace, function (Workspace $workspace) use ($build, $generate, $generators, $selectExamples, $listAlongside, $prompts, $buildRewrite): void {
             $run = DraftRun::query()->find($this->runId);
 
             // Only a look: markRunning() inside GenerateDraft is the guard.
@@ -128,6 +143,12 @@ final class GenerateDraftJob implements ShouldQueue
 
             if ($brief === null) {
                 $run->markFailed(self::BRIEF_GONE);
+
+                return;
+            }
+
+            if ($run->isRewrite()) {
+                $this->rewrite($workspace, $run, $requester, $brief, $generate, $generators, $selectExamples, $prompts, $buildRewrite);
 
                 return;
             }
@@ -214,6 +235,100 @@ final class GenerateDraftJob implements ShouldQueue
                 $this->queueNextAttempt($next);
             }
         });
+    }
+
+    /**
+     * A run that rewrites the text of one variant. The text is read now,
+     * when the job runs: a text that is gone, published, no longer part of
+     * a draft or no longer the one the person asked about is not rewritten
+     * and nothing is spent.
+     */
+    private function rewrite(
+        Workspace $workspace,
+        DraftRun $run,
+        User $requester,
+        Brief $brief,
+        GenerateDraft $generate,
+        DraftGenerators $generators,
+        SelectExamplePosts $selectExamples,
+        PromptRenderer $prompts,
+        BuildRewriteRequest $buildRewrite,
+    ): void {
+        $variant = PostVariant::query()->with(['post.pillar', 'post.idea', 'channel'])->find($run->rewrittenVariantId());
+
+        if ($variant === null || $variant->post === null || $variant->channel === null) {
+            $run->markFailed(self::TEXT_GONE);
+
+            return;
+        }
+
+        if ($variant->post->state !== PostState::Draft || $variant->external_id !== null) {
+            $run->markFailed(self::TEXT_NOT_A_DRAFT);
+
+            return;
+        }
+
+        $basedOn = $run->request['based_on'] ?? null;
+
+        if (! is_string($basedOn) || ! hash_equals($basedOn, Rewrite::fingerprint((string) $variant->body))) {
+            $run->markFailed(self::TEXT_CHANGED);
+
+            return;
+        }
+
+        $direction = RewriteDirection::tryFrom(is_string($run->request['direction'] ?? null) ? $run->request['direction'] : '');
+        $line = is_string($run->request['line'] ?? null) ? $run->request['line'] : null;
+
+        // A pillar that was marked serious after the person asked.
+        $pillar = $variant->post->pillar;
+
+        if ($direction !== null && $direction->asksForHumour() && $pillar !== null && $pillar->serious) {
+            $run->markFailed(self::TEXT_NOT_CHEEKY);
+
+            return;
+        }
+
+        $examples = $selectExamples->handle([$variant->channel]);
+
+        try {
+            $request = $buildRewrite->handle($brief, $variant, $direction, $line, $examples);
+        } catch (ChannelAdapterNotAvailable) {
+            $run->markFailed(self::CHANNELS_GONE);
+
+            return;
+        } catch (InvalidArgumentException) {
+            $run->markFailed(self::TEXT_GONE);
+
+            return;
+        }
+
+        try {
+            $marked = $prompts->render($request, $run->prompt_version)->marksPerformance;
+        } catch (UnknownPromptVersion) {
+            $marked = false;
+        }
+
+        if (! $run->noteExamples($examples->postIds, $examples->performancePostIds, $marked, $examples->performanceLeftOut)) {
+            return;
+        }
+
+        $next = null;
+
+        try {
+            $generate->rewrite($requester, $run, $request, $variant, function (DraftRun $failed, DraftingException $failure) use (&$next, $workspace, $requester, $generators): void {
+                if ($failure instanceof DraftGenerationFailed && $failure->retryable) {
+                    $next = $this->openNextAttempt($workspace, $failed, $requester, $generators);
+                }
+            });
+        } catch (DraftingException|DraftGeneratorNotAvailable|DraftingNotAllowed|DraftingStateConflict $failure) {
+            // GenerateDraft has marked the run failed with this reason, or
+            // the run was closed while the provider was answering.
+            $this->note($run, $failure);
+        }
+
+        if ($next instanceof DraftRun) {
+            $this->queueNextAttempt($next);
+        }
     }
 
     /**

@@ -139,7 +139,11 @@ describe('a generated post', function () {
 describe('the code', function () {
     it('creates posts from drafting in one place only: CreateDraftFromResult, through SaveDraft', function () {
         expect(sourcesMatching('/^use .*\\\\SaveDraft;|\bSaveDraft \$|SaveDraft::class/m', 'Domain/Drafting/'))->toBe(['Domain/Drafting/Actions/CreateDraftFromResult.php'])
-            ->and(sourcesMatching('/Post::(query|create|factory|make)\b|new Post\b|PostVariant::|->variants\(\)->/', 'Domain/Drafting/'))->toBe([])
+            ->and(sourcesMatching('/Post::(query|create|factory|make)\b|new Post\b|->variants\(\)->/', 'Domain/Drafting/'))->toBe([])
+            // A rewrite reads the text it is asked about and its siblings.
+            // It never writes one: what it proposes is kept as a Rewrite.
+            ->and(sourcesMatching('/PostVariant::(?!query\(\)|class)|new PostVariant\b/', 'Domain/Drafting/'))->toBe([])
+            ->and(sourcesMatching('/PostVariant::query\(\)(?!->(with\(|lockForUpdate\(\)->find\())/', 'Domain/Drafting/'))->toBe([])
             ->and(sourcesMatching('/->attributeTo\(/'))->toBe(['Domain/Drafting/Actions/CreateDraftFromResult.php'])
             ->and(class_exists(CreateDraftFromResult::class))->toBeTrue();
     });
@@ -155,7 +159,7 @@ describe('the code', function () {
 
     it('has nothing in drafting that writes around the models', function () {
         expect(sourcesMatching('/DB::(table|statement|update|insert|unprepared)|withoutGlobalScope|withoutEvents|unguard/', 'Domain/Drafting/'))->toBe([])
-            ->and(sourcesMatching('/forceFill/', 'Domain/Drafting/'))->toBe(['Domain/Drafting/Models/DraftRun.php']);
+            ->and(sourcesMatching('/forceFill/', 'Domain/Drafting/'))->toEqualCanonicalizing(['Domain/Drafting/Models/DraftRun.php', 'Domain/Drafting/Models/Rewrite.php']);
     });
 
     it('records the origin of a post without touching its state', function () {

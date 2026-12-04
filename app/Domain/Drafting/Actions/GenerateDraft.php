@@ -3,20 +3,25 @@
 namespace App\Domain\Drafting\Actions;
 
 use App\Domain\Content\Models\Post;
+use App\Domain\Content\Models\PostVariant;
 use App\Domain\Drafting\CostEstimator;
 use App\Domain\Drafting\DraftGenerators;
 use App\Domain\Drafting\DraftRequest;
+use App\Domain\Drafting\DraftResult;
 use App\Domain\Drafting\Exceptions\DraftGeneratorNotAvailable;
 use App\Domain\Drafting\Exceptions\DraftingContextChanged;
 use App\Domain\Drafting\Exceptions\DraftingException;
 use App\Domain\Drafting\Exceptions\DraftingNotAllowed;
+use App\Domain\Drafting\Exceptions\DraftingStateConflict;
 use App\Domain\Drafting\Models\DraftRun;
+use App\Domain\Drafting\Models\Rewrite;
 use App\Domain\Workspaces\CurrentWorkspace;
 use App\Domain\Workspaces\Models\Workspace;
 use App\Models\User;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -40,11 +45,14 @@ final class GenerateDraft
 {
     public const NOT_ALLOWED = 'The person who asked for this draft may no longer write posts in this workspace, so it was not drafted. Nothing was spent.';
 
+    public const REWRITE_NOT_SAVED = 'The provider answered, but the new version could not be kept, so there is none. The answer was paid for. Ask for the rewrite again from the post.';
+
     public const NOT_SAVED = 'The provider answered, but the post could not be saved from the answer, so no draft was created. The answer was paid for. Propose the week again to draft this post.';
 
     public function __construct(
         private readonly DraftGenerators $generators,
         private readonly CreateDraftFromResult $createDraft,
+        private readonly StoreRewrite $storeRewrite,
         private readonly CostEstimator $costs,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -58,6 +66,54 @@ final class GenerateDraft
      * @throws DraftingNotAllowed after the run was marked failed, and before any provider was called
      */
     public function handle(User $actor, DraftRun $run, DraftRequest $request, ?DateTimeInterface $plannedAt = null, ?Closure $afterFailure = null): ?Post
+    {
+        return $this->run(
+            $actor,
+            $run,
+            $request,
+            fn (DraftResult $result): Post => $this->createDraft->handle($actor, $run, $result, $plannedAt),
+            self::NOT_SAVED,
+            $afterFailure,
+        );
+    }
+
+    /**
+     * The same for a run that rewrites the text of one variant: what comes
+     * back is stored as a proposal next to the text (StoreRewrite), and no
+     * post is created or changed.
+     *
+     * @param  User  $actor  the human who asked; an owner or editor of the workspace
+     * @param  DraftRequest  $request  a request that carries the rewrite, for the channel of the variant only
+     * @param  (Closure(DraftRun, DraftingException): void)|null  $afterFailure  as for handle()
+     *
+     * @throws DraftingException after the run was marked failed; its message is the stored reason
+     * @throws DraftGeneratorNotAvailable after the run was marked failed
+     * @throws DraftingNotAllowed after the run was marked failed, and before any provider was called
+     * @throws DraftingStateConflict the run was closed while the provider was answering; nothing was kept
+     */
+    public function rewrite(User $actor, DraftRun $run, DraftRequest $request, PostVariant $variant, ?Closure $afterFailure = null): ?Rewrite
+    {
+        $order = $request->rewrite ?? throw new InvalidArgumentException('The request of a rewrite carries the rewrite.');
+
+        return $this->run(
+            $actor,
+            $run,
+            $request,
+            fn (DraftResult $result): Rewrite => $this->storeRewrite->handle($run, $variant, $order, $result),
+            self::REWRITE_NOT_SAVED,
+            $afterFailure,
+        );
+    }
+
+    /**
+     * @template TStored
+     *
+     * @param  Closure(DraftResult): TStored  $store  records the result on the run and keeps what came of it, in one transaction
+     * @param  string  $notStored  the reason for members when an answer arrived and could not be kept
+     * @param  (Closure(DraftRun, DraftingException): void)|null  $afterFailure
+     * @return TStored|null
+     */
+    private function run(User $actor, DraftRun $run, DraftRequest $request, Closure $store, string $notStored, ?Closure $afterFailure): mixed
     {
         if (! $run->markRunning()) {
             return null;
@@ -86,14 +142,14 @@ final class GenerateDraft
 
             $result = $this->generators->for($context)->generate($request, $context);
 
-            return $this->createDraft->handle($actor, $run, $result, $plannedAt);
+            return $store($result);
         } catch (DraftingException $failure) {
             $this->settle($run, $failure, $afterFailure);
 
             throw $failure;
         } catch (Throwable $failure) {
-            // An answer that arrived was paid for, also when the post could
-            // not be saved from it: the run keeps what it used.
+            // An answer that arrived was paid for, also when nothing could
+            // be kept of it: the run keeps what it used.
             $used = $result?->usage;
 
             $run->markFailed(
@@ -103,7 +159,7 @@ final class GenerateDraft
                     // sentence; the caller logs the detail.
                     $failure instanceof DraftGeneratorNotAvailable => $failure->forMembers(),
                     $failure instanceof DraftingNotAllowed => self::NOT_ALLOWED,
-                    $used !== null => self::NOT_SAVED,
+                    $used !== null => $notStored,
                     default => 'The post could not be drafted because of an unexpected error.',
                 },
                 $used,
