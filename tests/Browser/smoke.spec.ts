@@ -329,27 +329,36 @@ test('the calendar shows the planned week', async () => {
     }
 });
 
-test('a scheduled post is dragged to another day and moved back from its Move button', async () => {
-    // The clock of the seeded workspace. The scheduled post is three days
-    // ahead at 09:00.
+// The day the seeder puts the scheduled post on, three days ahead at 09:00
+// on the clock of the seeded workspace, and another day of the same week,
+// which starts on a Monday, that has not passed.
+function scheduledPostOnTheCalendar(): {
+    home: string;
+    away: string;
+    entryOn: (date: string) => Locator;
+} {
     const day = (ahead: number): string =>
         new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Africa/Johannesburg',
         }).format(new Date(Date.now() + ahead * 86_400_000));
     const home = day(3);
-    // Another day of the same week, which starts on a Monday, that has not
-    // passed.
-    const away =
-        new Date(`${home}T12:00:00Z`).getUTCDay() === 1 ? day(4) : day(2);
+
+    return {
+        home,
+        away: new Date(`${home}T12:00:00Z`).getUTCDay() === 1 ? day(4) : day(2),
+        entryOn: (date) =>
+            page
+                .locator(
+                    `[data-test="day-${date}"] [data-test^="entry-"]:not([data-test^="entry-images-"])`,
+                )
+                .filter({ hasText: 'Roasting day.' }),
+    };
+}
+
+test('a scheduled post is dragged to another day and moved back from its Move button', async () => {
+    const { home, away, entryOn } = scheduledPostOnTheCalendar();
 
     await open(`/calendar?date=${home}`);
-
-    const entryOn = (date: string): Locator =>
-        page
-            .locator(
-                `[data-test="day-${date}"] [data-test^="entry-"]:not([data-test^="entry-images-"])`,
-            )
-            .filter({ hasText: 'Roasting day.' });
 
     await expect(entryOn(home)).toBeVisible();
 
@@ -388,6 +397,44 @@ test('a scheduled post is dragged to another day and moved back from its Move bu
     await expect(entryOn(home)).toBeVisible();
     await expect(entryOn(away)).toHaveCount(0);
     await expect(page.locator('[data-test="move-refused"]')).toHaveCount(0);
+});
+
+test('a move that the server refuses puts the post back and says why', async () => {
+    const { home, away, entryOn } = scheduledPostOnTheCalendar();
+
+    await open(`/calendar?date=${home}`);
+    await expect(entryOn(home)).toBeVisible();
+
+    // The move names a page that is out of date, as if the post had been
+    // changed in another window in the meantime.
+    await page.route('**/posts/*/move', (route) =>
+        route.continue({
+            postData: JSON.stringify({
+                ...route.request().postDataJSON(),
+                version: 'an-older-page',
+            }),
+        }),
+    );
+
+    await entryOn(home).dragTo(page.locator(`[data-test="day-${away}"]`));
+
+    const refused = page.locator('[data-test="move-refused"]');
+
+    await expect(refused).toContainText(
+        'The post was changed after this page was loaded.',
+    );
+    await expect(refused).toContainText('The post of 09:00 stays on');
+    await expect(entryOn(home)).toBeVisible();
+    await expect(entryOn(away)).toHaveCount(0);
+
+    await page.unroute('**/posts/*/move');
+
+    await seen('05-calendar-move-refused', [
+        refused.getByRole('link', { name: 'Open the post' }),
+    ]);
+
+    await refused.getByRole('button', { name: 'Close' }).click();
+    await expect(refused).toHaveCount(0);
 });
 
 test('a draft opens in the editor with its image', async () => {
