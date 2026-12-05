@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "db8e962d-2de7-4bc8-9947-066337cd7b15",
+  "version": 7,
+  "timestamp": "2026-12-04T23:35:05.842Z",
+  "payload": {
+    "taskDescription": "Feature tests for each state, both timezones across clock changes, refusals and a stale page; browser test of one drag and one move from the button in four browser projects; ADR 0020 and README"
+  },
+  "seq": 7
+}

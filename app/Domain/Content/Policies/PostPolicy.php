@@ -56,6 +56,11 @@ class PostPolicy
         return $this->mayChange($user, $post);
     }
 
+    public function move(User $user, Post $post): bool
+    {
+        return $this->mayChange($user, $post);
+    }
+
     public function unschedule(User $user, Post $post): bool
     {
         return $this->mayChange($user, $post);

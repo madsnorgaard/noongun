@@ -1,0 +1,25 @@
+{
+  "type": "GoalAddedEvent",
+  "aggregateId": "db8e962d-2de7-4bc8-9947-066337cd7b15",
+  "version": 1,
+  "timestamp": "2026-12-04T22:17:19.666Z",
+  "payload": {
+    "title": "Drag a post to another day on the calendar (#51)",
+    "objective": "On the calendar a post that can still move is picked up and put down on another day, keeping its time of day, with the same checks as a typed time and without approving anything.",
+    "successCriteria": [
+      "A draft, an approved and a scheduled post can be dragged to another day in week and month view",
+      "A post in any other state cannot be lifted",
+      "A refused drop puts the post back and says why",
+      "The same move works from the keyboard and on a phone",
+      "A stale page cannot move a post",
+      "Tests for each state and both timezones across a clock change, and a browser test for one drag"
+    ],
+    "scopeIn": [
+      "Calendar",
+      "PostTransitionController"
+    ],
+    "scopeOut": [],
+    "status": "defined"
+  },
+  "seq": 1
+}

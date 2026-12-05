@@ -1,0 +1,10 @@
+{
+  "type": "GoalProgressUpdatedEvent",
+  "aggregateId": "db8e962d-2de7-4bc8-9947-066337cd7b15",
+  "version": 6,
+  "timestamp": "2026-12-04T23:35:05.549Z",
+  "payload": {
+    "taskDescription": "Calendar page: drag and drop between days with a drop hint, a Move button with the days of the view, the post drawn on its new day at once and put back with the reason when refused"
+  },
+  "seq": 6
+}

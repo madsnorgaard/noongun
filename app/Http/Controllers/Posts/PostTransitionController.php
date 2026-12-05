@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Posts;
 
 use App\Domain\Content\Actions\ApprovePost;
+use App\Domain\Content\Actions\MovePostToDay;
 use App\Domain\Content\Actions\RejectPost;
 use App\Domain\Content\Actions\RetryPost;
 use App\Domain\Content\Actions\ReturnPostToDraft;
@@ -162,6 +163,53 @@ class PostTransitionController extends Controller
             $action->handle($actor, $post, $at);
 
             return __('The post is scheduled.');
+        });
+    }
+
+    /**
+     * Moves a post to another day, at the time of day it has: a drop on the
+     * calendar, or "Move to" there. The day is a day on the clock of the
+     * workspace. The request names the post as the page showed it, so a
+     * post that was changed since is not moved from an old page.
+     *
+     * The state stays what it is. A draft is not approved by this.
+     */
+    public function move(Request $request, int $post, MovePostToDay $action): RedirectResponse
+    {
+        Gate::authorize('create', Post::class);
+
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:'.MovePostToDay::DAY_FORMAT],
+            'version' => ['required', 'string', 'max:64'],
+        ], [
+            'date.required' => __('Choose a day.'),
+            'date.date_format' => __('The day is not a valid date.'),
+        ]);
+
+        $workspace = $this->currentWorkspace->getOrFail();
+
+        return $this->transition($request, $post, 'move', function (User $actor, Post $post) use ($action, $validated, $workspace): string {
+            if (! hash_equals($this->presenter->version($post), (string) $validated['version'])) {
+                throw ValidationException::withMessages([
+                    'version' => [__('The post was changed after this page was loaded. The calendar shows it as it is now.')],
+                ]);
+            }
+
+            if ($post->scheduled_at === null) {
+                throw ValidationException::withMessages([
+                    'date' => [__('The post has no time yet. Open it and give it one.')],
+                ]);
+            }
+
+            $moved = $action->handle($actor, $post, (string) $validated['date']);
+            $time = $workspace->toLocal($moved->scheduled_at ?? now());
+            $when = ['day' => $time->format('l j F'), 'time' => $time->format('H:i')];
+
+            return match ($moved->state) {
+                PostState::Scheduled => __('The post goes out on :day at :time. It stays scheduled.', $when),
+                PostState::Approved => __('The post is planned for :day at :time. It is approved and not scheduled yet.', $when),
+                default => __('The draft is planned for :day at :time.', $when),
+            };
         });
     }
 

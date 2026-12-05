@@ -1,0 +1,15 @@
+{
+  "type": "ComponentAddedEvent",
+  "aggregateId": "422fcfcd-eb06-4019-b229-5ae73e635b06",
+  "version": 1,
+  "timestamp": "2026-12-04T23:35:04.392Z",
+  "payload": {
+    "name": "MovePostToDay",
+    "type": "service",
+    "description": "Moves a draft with a time, an approved or a scheduled post to another day and keeps its time of day on the clock of the workspace. Called by PostTransitionController::move() from a drop or the Move button on the calendar.",
+    "responsibility": "Change the day of a post without changing its state, with the checks of a typed time; a scheduled post goes through SchedulePost",
+    "path": "app/Domain/Content/Actions/MovePostToDay.php",
+    "status": "active"
+  },
+  "seq": 1
+}
