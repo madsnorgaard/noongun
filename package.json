@@ -37,7 +37,7 @@
         "@types/node": "^22.13.5",
         "@vitejs/plugin-vue": "^6.1.1",
         "concurrently": "^10.1.0",
-        "typescript": "^5.2.2",
+        "typescript": "^7.1.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
         "vite-plus": "1.11.0",
         "vue-tsc": "^3.3.13"
