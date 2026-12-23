@@ -18,6 +18,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # The Vue compiler and vue-tsc use the TypeScript JavaScript API, which 7 no longer has.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # Follows the Node major the project runs on (24).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       vite-plus:
         patterns:
